@@ -49,6 +49,7 @@ export function InsightBoard() {
   const [notice, setNotice] = useState("");
   const [profOpen, setProfOpen] = useState(false);
   const started = useRef(false);
+  const [printDate, setPrintDate] = useState("");
   const chartBox = useRef<HTMLDivElement>(null);
   const loading = useRef<Promise<Schema | null> | null>(null);
   const pendingBoard = useRef<Board | null>(null);
@@ -93,6 +94,7 @@ export function InsightBoard() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    setPrintDate(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }));
     setSaved(loadSaved(localStorage)); setHistory(loadHistory(localStorage)); setBoard(loadBoard(localStorage));
     const shared = decodeBoard(window.location.hash);
     if (shared && DATASETS.some((d) => d.id === shared.dataset) && shared.pins.length) { pendingBoard.current = shared; void loadSample(); return; }
@@ -192,7 +194,6 @@ export function InsightBoard() {
     updateBoard(addPin(board, dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }));
     setNotice("Pinned to My dashboard.");
   };
-  const printDate = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const boardDs = DATASETS.find((d) => d.id === board.dataset);
   const boardReady = board.pins.length > 0 && (boardDs ? schemas.some((s) => s.table === boardDs.table) : board.dataset.startsWith("custom:") && schemas.some((s) => s.table === board.dataset.slice(7)));
   const share = async () => {
@@ -339,7 +340,7 @@ export function InsightBoard() {
         <Card data-testid="my-dashboard" className="print:border-0 print:p-0 print:shadow-none">
           <div className="hidden print:block" data-testid="print-header">
             <p className="text-2xl font-bold">InsightBoard report: {boardDs ? boardDs.label : board.dataset.replace("custom:", "")}</p>
-            <p className="mt-1 text-xs" suppressHydrationWarning>{board.pins.length} pinned chart{board.pins.length === 1 ? "" : "s"} · {printDate} · Charts computed locally from the loaded data with DuckDB; no AI wrote any number.</p>
+            <p className="mt-1 text-xs">{board.pins.length} pinned chart{board.pins.length === 1 ? "" : "s"} · {printDate ? `${printDate} · ` : ""}Charts computed locally from the loaded data with DuckDB; no AI wrote any number.</p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold print:hidden">My dashboard</h2>
