@@ -37,3 +37,11 @@ Verdict: **PASS.** Fix the non-blocking items before or after launch; none gates
 - Recorded question "Which region earns the most revenue?" → chart + 4-row table; Save question works ("Saved questions" appears); Download CSV gives insightboard-result.csv (header + 4 rows). Theme toggle works.
 - No horizontal overflow (scrollWidth 360) and no console errors in light or dark. Blocker payloads/runaway-join recovery: see section above (PASS).
 - Untested: BYOK with a live key; automated contrast measurement; reload persistence of saved questions; other browsers; screen reader.
+
+## Final live QA 2026-12-01 (main 52cc47a): PASS
+Lighthouse mobile (independent, once): Perf 96 / A11y 100 / BP 100 / SEO 100.
+Live e2e vs https://insightboard-ai.pages.dev: 5/5 pass (recorded question as FIRST action with lazy DuckDB, chart+table, saved question survives reload, BYOK guard bypass rejected, runaway query times out and app recovers, dollar-quote rejected).
+Extra guard probes on live (mocked model output): 13/13 rejected incl. quoted "read_csv", glob, quoted "glob", generate_series (alone and joined), range, $$ quoting, duckdb_settings, getenv, COPY, stacked DROP, URL-as-table. Own-CSV upload works as first action.
+axe (a/aa/best-practice): 0 violations light+dark, 360+1280 with a result shown.
+Method: independent run on the LIVE URL, headless Chromium, 1 Dec 2026. Meta: title, description, og:image (https abs), twitter tags present; og.png 200 image/png 1200x630; robots.txt present. Secrets: git grep + live JS bundles: none. README has pitch, screenshot, features, stack, how-it-works, live link, honest limits; BYOK still marked untested with a live key. Untested: BYOK with a real key, WebKit/Safari, screen reader.
+No failures.
