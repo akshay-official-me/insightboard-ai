@@ -1,0 +1,5 @@
+# insightboard-ai PROGRESS
+Done (1 Dec 2026): scaffold from template; src/lib: sql-guard, csv (parse + formula-safe export), chart picker, saved (localStorage), nlsql (prompt/parse/retry), demo (5 recorded runs on public/sample-sales.csv), duck (self-hosted DuckDB-WASM); UI insightboard.tsx + SVG chart; 32 unit tests, 2 Playwright tests; README, MIT.
+Gates: lint, test, build, e2e green. Build with NODE_ENV=production (development breaks next build); install/lint/test with NODE_ENV=development.
+Next: QA review (QA.md); Tech Lead deploys: npm run build && wrangler pages deploy out --project-name insightboard-ai; add live URL to README.
+Decisions: duckdb-eh.wasm (33 MB) split into 8 MB parts by scripts/prepare-duckdb.mjs (runs on predev/prebuild; public/duckdb gitignored) to fit Cloudflare 25 MiB file limit; reassembled via blob URL; single-thread eh bundle only (no COOP/COEP needed). Demo mode only answers recorded questions (honest); AI sends schema + 3 sample rows only; no persistence of data/keys.
