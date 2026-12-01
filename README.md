@@ -11,7 +11,7 @@ Ask your data in plain English. Upload a CSV, type a question, and get a chart, 
 - Plain-English question, then AI-written DuckDB SQL, results as bar/line chart + accessible table + explanation.
 - **Demo mode** (no key): five recorded questions on the sample data. The SQL and explanation are recorded; the numbers are computed live by DuckDB on the sample.
 - **Bring your own key** (OpenAI, Anthropic or Gemini): the key lives in memory only, is never stored, logged or sent anywhere except the provider you choose. Only column names, types and 3 sample rows are sent to the provider, never the full file.
-- **SQL guard:** only one read-only `SELECT`/`WITH` statement is accepted (no DDL/DML, file-reading functions, multiple statements); results are capped at 1,000 rows. On a failed or unsafe query the model gets one retry with the error.
+- **SQL guard (allow-list):** one read-only `SELECT`/`WITH` statement; only vetted aggregate/math/string/date functions (no file or table functions, `getenv`, `generate_series`, `repeat`...); only the loaded tables; results capped at 1,000 rows and 15 s. On a rejected or failing query the model gets one retry with the error. The wasm parts are SHA-256 verified before use.
 - Saved questions (localStorage; questions only), formula-safe CSV export (`= + - @` cells are neutralised against spreadsheet injection).
 - Light/dark, responsive, keyboard accessible.
 
