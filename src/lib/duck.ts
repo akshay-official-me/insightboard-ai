@@ -99,7 +99,8 @@ export async function loadCSV(table: string, text: string): Promise<Schema> {
   return { table, columns, sample, rowCount: Number(n) };
 }
 
-async function runInternal(sql: string): Promise<QueryResult> {
+/** Internal queries built by the app itself (profiling, auto-dashboard). Never pass user or model SQL here. */
+export async function runInternal(sql: string): Promise<QueryResult> {
   const conn = await (await getDB()).connect();
   try {
     const t = await conn.query(sql);
@@ -111,3 +112,12 @@ function toResult(t: { schema: { fields: { name: string; type: unknown }[] }; to
   const fields = t.schema.fields;
   return { columns: fields.map((f) => f.name), rows: t.toArray().map((r) => fields.map((f) => plain((r as Record<string, unknown>)[f.name], String(f.type)))) };
 }
+
+/** Remove a loaded table (and its CSV text) so it can no longer be queried. */
+export async function dropTable(table: string) {
+  csvStore.delete(table);
+  loadedTables.delete(table.toLowerCase());
+  const conn = await (await getDB()).connect();
+  try { await conn.query(`DROP TABLE IF EXISTS "${table}"`); } finally { await conn.close(); }
+}
+export const loadedTableNames = () => [...loadedTables];

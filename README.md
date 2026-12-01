@@ -11,12 +11,15 @@ Ask your data in plain English. Upload a CSV, type a question, and get a chart, 
 > Portfolio demo project. Demo mode uses a bundled, synthetic sample CSV (generated for this repo, not real company data).
 
 ## Features
-- Upload any CSV (up to 50 MB); it is queried in-browser and never uploaded.
-- Plain-English question, then AI-written DuckDB SQL, results as bar/line chart + accessible table + explanation.
-- **Demo mode** (no key): five recorded questions on the sample data. The SQL and explanation are recorded; the numbers are computed live by DuckDB on the sample.
-- **Bring your own key** (OpenAI, Anthropic or Gemini): the key lives in memory only, is never stored, logged or sent anywhere except the provider you choose. Only column names, types and 3 sample rows are sent to the provider, never the full file.
-- **SQL guard (allow-list):** one read-only `SELECT`/`WITH` statement; only vetted aggregate/math/string/date functions (no file or table functions, `getenv`, `generate_series`, `repeat`...); only the loaded tables; results capped at 1,000 rows and 15 s. On a rejected or failing query the model gets one retry with the error. The wasm parts are SHA-256 verified before use.
-- Saved questions (localStorage; questions only), formula-safe CSV export (`= + - @` cells are neutralised against spreadsheet injection).
+- **Three sample datasets** (sales, SaaS metrics, marketing campaigns; synthetic) with a one-click gallery, each with its own KPI + chart dashboard, recorded questions and follow-up suggestions.
+- **Upload one or many CSVs** (up to 50 MB each, never uploaded); several tables can be joined in one question, with join hints.
+- **Auto-dashboard** for any uploaded table (KPIs and charts built from its columns) and **data profiling** (types, nulls, distinct values, ranges, quality notes).
+- Plain-English question, then DuckDB SQL, chart + accessible table + explanation. **Follow-up questions** refine the previous answer.
+- **Chart switcher** (bar / line / area), **PNG download**, **Explain this result** (plain-language insight, computed locally), formula-safe CSV export.
+- **SQL editor** behind the same guard, for people who want to write their own query.
+- **History** of recent questions, **saved questions**, and **pinned dashboard** (pins store SQL only, never data) with a **share link** that re-validates every SQL through the guard when opened.
+- **Demo mode** (no key): recorded questions per dataset; numbers are computed live by DuckDB. **Bring your own key** (OpenAI, Anthropic or Gemini): key stays in memory, only column names and 3 sample rows go to the provider.
+- **SQL guard (allow-list):** one read-only SELECT/WITH; vetted functions only (no file/table functions), loaded tables only, 1,000 rows, 15 s timeout with automatic recovery.
 - Light/dark, responsive, keyboard accessible.
 
 ## How it works
@@ -41,7 +44,7 @@ flowchart LR
 - Large CSVs are limited by browser memory.
 
 ## Quality
-Measured on the live site (Lighthouse, mobile): Performance 92, Accessibility 100, Best Practices 100, SEO 100. axe-core finds no violations in light or dark at 360 px and 1280 px. e2e suites pass in Chromium and Firefox (WebKit could not be run on the build host, so it is untested).
+Measured on the live site (Lighthouse, mobile): Performance 92, Accessibility 100, Best Practices 100, SEO 100. axe-core finds no violations in light or dark at 360 px and 1280 px. e2e suites (11 tests incl. the new features) pass in Chromium and Firefox (WebKit could not be run on the build host, so it is untested).
 
 ## Tech
 Next.js (static export), TypeScript, Tailwind 4, DuckDB-WASM 1.30, Vitest, Playwright. No backend, no database, no server cost.

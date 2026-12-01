@@ -1,0 +1,451 @@
+date,channel,campaign,spend,impressions,clicks,conversions,revenue
+2025-09-01,Search Ads,Black Friday Prep,337.64,4961,245,8,629.17
+2025-09-01,Social Ads,Autumn Launch,160.05,9099,311,7,438.22
+2025-09-01,Email,Autumn Launch,18.98,5782,233,12,1029.47
+2025-09-01,Affiliates,Black Friday Prep,143.16,5571,187,5,363.21
+2025-09-01,Content/SEO,Autumn Launch,68.92,8386,342,13,679.55
+2025-09-02,Search Ads,Always On,295.42,5474,222,13,1296.27
+2025-09-02,Social Ads,Always On,172.95,9618,249,4,300.83
+2025-09-02,Email,Black Friday Prep,13.78,4655,147,8,380.24
+2025-09-02,Affiliates,Always On,249.1,11075,292,11,555.74
+2025-09-02,Content/SEO,Black Friday Prep,73.62,9062,323,10,809.46
+2025-09-03,Search Ads,Autumn Launch,165.33,5591,168,6,506.04
+2025-09-03,Social Ads,Always On,90.34,5280,139,3,141.71
+2025-09-03,Email,Black Friday Prep,8.87,3031,95,6,377.97
+2025-09-03,Affiliates,Autumn Launch,353.98,9500,378,13,754.72
+2025-09-03,Content/SEO,Black Friday Prep,32.34,4432,176,8,636.14
+2025-09-04,Search Ads,Black Friday Prep,231.35,3768,191,6,404.45
+2025-09-04,Social Ads,Autumn Launch,203.97,9769,351,9,624.57
+2025-09-04,Email,Black Friday Prep,12.82,5545,137,7,531.39
+2025-09-04,Affiliates,Autumn Launch,102.51,2180,111,4,333.75
+2025-09-04,Content/SEO,Autumn Launch,51.06,7745,274,8,693.49
+2025-09-05,Search Ads,Always On,259.1,4662,210,7,423.57
+2025-09-05,Social Ads,Black Friday Prep,64.53,3927,99,1,93.17
+2025-09-05,Email,Autumn Launch,31.9,7577,312,20,1560.45
+2025-09-05,Affiliates,Always On,236.54,8432,286,7,659.54
+2025-09-05,Content/SEO,Always On,81.42,9188,356,9,836.28
+2025-09-06,Search Ads,Black Friday Prep,358.74,8770,266,11,953.6
+2025-09-06,Social Ads,Black Friday Prep,174.06,8097,305,6,366.11
+2025-09-06,Email,Always On,12.86,5289,134,8,487.82
+2025-09-06,Affiliates,Always On,179.89,10296,245,7,542.46
+2025-09-06,Content/SEO,Autumn Launch,41.7,6044,198,5,498.38
+2025-09-07,Search Ads,Always On,150.12,4580,130,7,534.4
+2025-09-07,Social Ads,Autumn Launch,124.6,7393,201,4,379.09
+2025-09-07,Email,Black Friday Prep,6.98,2799,82,4,326.43
+2025-09-07,Affiliates,Autumn Launch,332.24,8628,357,13,697.05
+2025-09-07,Content/SEO,Always On,20.43,4298,119,4,392.79
+2025-09-08,Search Ads,Black Friday Prep,169.71,3099,118,6,354.34
+2025-09-08,Social Ads,Black Friday Prep,243.05,10825,341,7,455.84
+2025-09-08,Email,Autumn Launch,27.46,5021,242,14,615.26
+2025-09-08,Affiliates,Always On,284.97,11504,314,7,482.36
+2025-09-08,Content/SEO,Always On,57.72,9529,324,12,1145.57
+2025-09-09,Search Ads,Black Friday Prep,433.66,8651,330,18,1261.8
+2025-09-09,Social Ads,Autumn Launch,118.15,6144,227,5,497.2
+2025-09-09,Email,Always On,12.88,3128,127,8,724.26
+2025-09-09,Affiliates,Always On,95.33,3056,116,3,210.27
+2025-09-09,Content/SEO,Always On,57.62,9092,301,11,927.36
+2025-09-10,Search Ads,Always On,225.51,6575,181,8,523.19
+2025-09-10,Social Ads,Always On,168.99,14272,347,7,351.44
+2025-09-10,Email,Autumn Launch,27.89,7310,301,16,696.57
+2025-09-10,Affiliates,Black Friday Prep,162.79,5329,203,5,292.03
+2025-09-10,Content/SEO,Black Friday Prep,57.24,12028,292,11,996.05
+2025-09-11,Search Ads,Autumn Launch,354.81,12247,290,14,829.56
+2025-09-11,Social Ads,Autumn Launch,133.95,6496,235,5,423.5
+2025-09-11,Email,Autumn Launch,18.52,5175,176,13,1000.54
+2025-09-11,Affiliates,Black Friday Prep,154.96,4162,178,6,586.32
+2025-09-11,Content/SEO,Autumn Launch,53.48,7284,291,11,946.35
+2025-09-12,Search Ads,Black Friday Prep,376.46,12468,360,16,1413.05
+2025-09-12,Social Ads,Always On,54.87,3583,92,2,166.32
+2025-09-12,Email,Autumn Launch,18.72,3905,197,10,982.42
+2025-09-12,Affiliates,Autumn Launch,214.42,10224,240,7,297.74
+2025-09-12,Content/SEO,Black Friday Prep,77.85,11817,333,9,686.11
+2025-09-13,Search Ads,Always On,340.58,6997,240,9,515.33
+2025-09-13,Social Ads,Black Friday Prep,69.25,5815,144,2,180.25
+2025-09-13,Email,Black Friday Prep,13.33,5453,165,7,593.19
+2025-09-13,Affiliates,Black Friday Prep,166.61,9184,247,7,577.31
+2025-09-13,Content/SEO,Autumn Launch,35.56,4462,153,4,195.43
+2025-09-14,Search Ads,Black Friday Prep,199.13,5574,150,8,639.74
+2025-09-14,Social Ads,Black Friday Prep,89.99,5872,156,3,140.17
+2025-09-14,Email,Always On,14.5,6009,151,12,503.97
+2025-09-14,Affiliates,Always On,337.75,15807,378,15,942.67
+2025-09-14,Content/SEO,Autumn Launch,35.49,4227,167,5,243.07
+2025-09-15,Search Ads,Autumn Launch,286.19,7614,231,11,533.46
+2025-09-15,Social Ads,Autumn Launch,171.43,10034,255,6,259.59
+2025-09-15,Email,Autumn Launch,24.66,7786,292,23,2279.97
+2025-09-15,Affiliates,Black Friday Prep,101.25,4635,152,4,162.31
+2025-09-15,Content/SEO,Autumn Launch,35.97,4076,150,6,345.67
+2025-09-16,Search Ads,Autumn Launch,348.66,11040,342,12,534.14
+2025-09-16,Social Ads,Always On,229.42,7948,362,9,415.11
+2025-09-16,Email,Autumn Launch,37.58,12940,342,18,1389.64
+2025-09-16,Affiliates,Black Friday Prep,273.27,7512,370,8,676.16
+2025-09-16,Content/SEO,Autumn Launch,34.9,3343,156,5,368.96
+2025-09-17,Search Ads,Autumn Launch,172.78,4428,144,7,615.76
+2025-09-17,Social Ads,Black Friday Prep,86.43,5348,126,3,220.73
+2025-09-17,Email,Always On,25.46,7012,245,15,774.98
+2025-09-17,Affiliates,Black Friday Prep,192.48,4794,203,5,363.83
+2025-09-17,Content/SEO,Black Friday Prep,21.71,2818,134,6,392.97
+2025-09-18,Search Ads,Always On,385.98,8094,305,14,828.68
+2025-09-18,Social Ads,Autumn Launch,212.61,8485,368,5,281.71
+2025-09-18,Email,Black Friday Prep,26.88,6647,231,18,796.34
+2025-09-18,Affiliates,Always On,200.39,10189,255,7,496.88
+2025-09-18,Content/SEO,Always On,60.52,13447,353,11,466.04
+2025-09-19,Search Ads,Always On,444.18,11379,359,17,1143.94
+2025-09-19,Social Ads,Autumn Launch,139.85,7448,209,4,333.84
+2025-09-19,Email,Black Friday Prep,8.74,3788,90,7,396.23
+2025-09-19,Affiliates,Always On,204.33,5562,264,7,408.84
+2025-09-19,Content/SEO,Always On,45.52,6142,196,7,525.37
+2025-09-20,Search Ads,Autumn Launch,260.31,7916,203,6,318.84
+2025-09-20,Social Ads,Always On,144.11,8324,262,5,383.34
+2025-09-20,Email,Always On,11.62,2198,99,5,207.56
+2025-09-20,Affiliates,Black Friday Prep,236.83,8008,285,7,672.51
+2025-09-20,Content/SEO,Always On,78.96,6297,340,13,549.42
+2025-09-21,Search Ads,Autumn Launch,166.77,3037,156,8,668.73
+2025-09-21,Social Ads,Always On,127.78,5502,226,3,181.35
+2025-09-21,Email,Black Friday Prep,29.54,7774,287,15,1358.24
+2025-09-21,Affiliates,Autumn Launch,238.37,7838,269,8,388.87
+2025-09-21,Content/SEO,Always On,66.07,15982,378,13,749.16
+2025-09-22,Search Ads,Black Friday Prep,221.18,5525,176,7,545.79
+2025-09-22,Social Ads,Always On,211.96,14328,348,8,752.28
+2025-09-22,Email,Always On,26.72,11560,269,14,1190.76
+2025-09-22,Affiliates,Autumn Launch,411.8,11461,489,18,906.18
+2025-09-22,Content/SEO,Black Friday Prep,29.09,4670,157,6,443.73
+2025-09-23,Search Ads,Always On,586.91,16392,423,15,1241.83
+2025-09-23,Social Ads,Autumn Launch,253.95,18306,427,8,396.83
+2025-09-23,Email,Always On,17.07,4219,202,11,900.27
+2025-09-23,Affiliates,Autumn Launch,228.56,7823,297,9,471.18
+2025-09-23,Content/SEO,Black Friday Prep,22.1,3462,113,5,264.4
+2025-09-24,Search Ads,Autumn Launch,133.46,5856,138,7,554.27
+2025-09-24,Social Ads,Always On,222.2,14100,353,7,502.21
+2025-09-24,Email,Always On,33.99,14697,384,26,1347.53
+2025-09-24,Affiliates,Always On,128.62,2852,136,5,365.17
+2025-09-24,Content/SEO,Black Friday Prep,21.36,4151,127,5,335.86
+2025-09-25,Search Ads,Always On,579.22,15114,432,25,1097.78
+2025-09-25,Social Ads,Always On,324.89,16598,489,7,281.25
+2025-09-25,Email,Autumn Launch,36.22,8182,368,27,1923.61
+2025-09-25,Affiliates,Always On,276.98,9584,317,10,847.07
+2025-09-25,Content/SEO,Autumn Launch,114.88,12550,497,20,1298.46
+2025-09-26,Search Ads,Autumn Launch,481.2,10595,411,14,735.06
+2025-09-26,Social Ads,Always On,136.84,8020,234,6,450.67
+2025-09-26,Email,Black Friday Prep,27.6,7738,286,21,1799.76
+2025-09-26,Affiliates,Autumn Launch,314.54,9243,375,11,1059.35
+2025-09-26,Content/SEO,Always On,20.29,3479,88,2,186.23
+2025-09-27,Search Ads,Always On,372.81,10521,281,15,989.3
+2025-09-27,Social Ads,Always On,134.14,11412,273,5,478.27
+2025-09-27,Email,Autumn Launch,50.78,16369,459,30,1815.13
+2025-09-27,Affiliates,Black Friday Prep,104.17,4952,141,5,205.98
+2025-09-27,Content/SEO,Always On,62.79,7749,313,10,466.52
+2025-09-28,Search Ads,Black Friday Prep,202.96,4602,203,11,485.89
+2025-09-28,Social Ads,Black Friday Prep,208.17,10761,333,7,424.31
+2025-09-28,Email,Always On,36.97,13043,449,26,1045.97
+2025-09-28,Affiliates,Black Friday Prep,313.71,9053,391,15,1248.89
+2025-09-28,Content/SEO,Black Friday Prep,19.88,3331,124,4,325.07
+2025-09-29,Search Ads,Always On,261.4,8079,251,12,1126.32
+2025-09-29,Social Ads,Always On,69.94,2149,117,3,153.44
+2025-09-29,Email,Autumn Launch,54.12,13987,486,24,1928.3
+2025-09-29,Affiliates,Autumn Launch,228.66,8929,336,10,573.97
+2025-09-29,Content/SEO,Always On,81.49,14360,442,13,1284.5
+2025-09-30,Search Ads,Autumn Launch,96.42,2873,92,5,346.23
+2025-09-30,Social Ads,Always On,320.57,15211,485,8,560.82
+2025-09-30,Email,Autumn Launch,43.33,16677,401,21,1832.25
+2025-09-30,Affiliates,Black Friday Prep,272.11,11801,335,7,674.5
+2025-09-30,Content/SEO,Always On,88.33,13065,451,14,628.15
+2025-10-01,Search Ads,Always On,104.2,2654,96,3,165.58
+2025-10-01,Social Ads,Black Friday Prep,167.14,6967,298,6,583.71
+2025-10-01,Email,Autumn Launch,20.28,6662,183,9,580.17
+2025-10-01,Affiliates,Autumn Launch,184.93,9324,268,7,334.54
+2025-10-01,Content/SEO,Black Friday Prep,61.28,7561,317,13,849.6
+2025-10-02,Search Ads,Black Friday Prep,150.86,4695,115,6,582.14
+2025-10-02,Social Ads,Autumn Launch,174.05,7673,262,6,519.66
+2025-10-02,Email,Black Friday Prep,15.99,5416,139,9,678.68
+2025-10-02,Affiliates,Always On,139.88,5292,194,4,271
+2025-10-02,Content/SEO,Black Friday Prep,55.32,10784,254,6,564.5
+2025-10-03,Search Ads,Autumn Launch,228.39,4173,192,11,594.44
+2025-10-03,Social Ads,Always On,205.53,11272,368,6,267.84
+2025-10-03,Email,Black Friday Prep,31.76,9731,362,28,2549.98
+2025-10-03,Affiliates,Black Friday Prep,243.26,5857,289,9,656.77
+2025-10-03,Content/SEO,Autumn Launch,36.98,9165,215,10,617.29
+2025-10-04,Search Ads,Always On,245.4,7445,239,11,963.49
+2025-10-04,Social Ads,Always On,137.97,9375,247,5,416.93
+2025-10-04,Email,Always On,15.31,3263,130,9,878.66
+2025-10-04,Affiliates,Autumn Launch,210.57,10810,290,10,581.13
+2025-10-04,Content/SEO,Black Friday Prep,79.31,9804,338,14,993.6
+2025-10-05,Search Ads,Always On,151.57,4521,126,5,218.71
+2025-10-05,Social Ads,Black Friday Prep,99.75,6085,181,3,173.1
+2025-10-05,Email,Always On,9.14,2671,99,6,411.41
+2025-10-05,Affiliates,Autumn Launch,243.35,11601,281,7,554.83
+2025-10-05,Content/SEO,Always On,24.6,3964,137,6,405.14
+2025-10-06,Search Ads,Always On,108.5,3424,82,3,235.79
+2025-10-06,Social Ads,Always On,111.35,6620,203,4,370.52
+2025-10-06,Email,Autumn Launch,13.39,3526,132,7,431.33
+2025-10-06,Affiliates,Black Friday Prep,94.4,2436,121,4,262.16
+2025-10-06,Content/SEO,Always On,50.61,9020,259,9,857.44
+2025-10-07,Search Ads,Autumn Launch,139.58,5064,136,7,664.85
+2025-10-07,Social Ads,Always On,72.17,2931,116,2,165.1
+2025-10-07,Email,Autumn Launch,37.39,10716,323,16,910.35
+2025-10-07,Affiliates,Always On,195.9,8571,251,7,628.29
+2025-10-07,Content/SEO,Always On,80.28,13055,345,15,1352.4
+2025-10-08,Search Ads,Black Friday Prep,153.65,3159,130,4,385.26
+2025-10-08,Social Ads,Black Friday Prep,144.23,6175,225,4,302.3
+2025-10-08,Email,Black Friday Prep,11.6,2893,143,8,739.7
+2025-10-08,Affiliates,Autumn Launch,154.46,6354,176,6,486.37
+2025-10-08,Content/SEO,Always On,53.61,6316,240,10,851.08
+2025-10-09,Search Ads,Autumn Launch,348.55,8785,325,13,660.39
+2025-10-09,Social Ads,Black Friday Prep,156.37,9467,291,6,403.26
+2025-10-09,Email,Black Friday Prep,32.16,5432,298,23,2096.28
+2025-10-09,Affiliates,Black Friday Prep,269.8,6870,377,8,647.6
+2025-10-09,Content/SEO,Black Friday Prep,51.56,10340,266,9,730.2
+2025-10-10,Search Ads,Autumn Launch,303.06,4861,234,8,320.17
+2025-10-10,Social Ads,Always On,156.97,6577,276,6,302.45
+2025-10-10,Email,Autumn Launch,13.71,5315,126,6,428.21
+2025-10-10,Affiliates,Black Friday Prep,142.57,6984,200,5,411.65
+2025-10-10,Content/SEO,Autumn Launch,24.25,2466,108,3,154.97
+2025-10-11,Search Ads,Black Friday Prep,322.55,8354,289,9,676.25
+2025-10-11,Social Ads,Black Friday Prep,52.89,1968,109,2,177.62
+2025-10-11,Email,Black Friday Prep,29,7106,304,17,1171.98
+2025-10-11,Affiliates,Black Friday Prep,246.18,6656,347,10,539.07
+2025-10-11,Content/SEO,Always On,15.42,3515,82,3,184.08
+2025-10-12,Search Ads,Always On,199.7,6643,157,8,510.33
+2025-10-12,Social Ads,Autumn Launch,154.06,7857,231,5,248.26
+2025-10-12,Email,Black Friday Prep,29.9,11040,284,13,645.21
+2025-10-12,Affiliates,Always On,222.15,5404,276,7,644.56
+2025-10-12,Content/SEO,Autumn Launch,46.89,11017,285,8,334.66
+2025-10-13,Search Ads,Black Friday Prep,398.36,13266,312,16,1222.45
+2025-10-13,Social Ads,Black Friday Prep,97.8,5900,140,2,113.09
+2025-10-13,Email,Black Friday Prep,25.28,10095,310,24,2358.09
+2025-10-13,Affiliates,Black Friday Prep,173.53,8866,253,6,264.66
+2025-10-13,Content/SEO,Black Friday Prep,64.36,10215,301,12,1046.76
+2025-10-14,Search Ads,Autumn Launch,132.46,3276,111,6,448.56
+2025-10-14,Social Ads,Autumn Launch,165.31,9049,231,6,561.12
+2025-10-14,Email,Black Friday Prep,10.21,5172,122,8,414.94
+2025-10-14,Affiliates,Black Friday Prep,134.75,4704,156,4,331.46
+2025-10-14,Content/SEO,Black Friday Prep,24.71,4042,147,6,348.44
+2025-10-15,Search Ads,Black Friday Prep,431.73,11109,328,14,1157.38
+2025-10-15,Social Ads,Autumn Launch,184.65,10716,308,5,272.95
+2025-10-15,Email,Always On,17.88,5599,178,14,1359.28
+2025-10-15,Affiliates,Autumn Launch,113.19,3208,124,4,276.03
+2025-10-15,Content/SEO,Autumn Launch,21.19,4543,112,4,255.53
+2025-10-16,Search Ads,Always On,301.37,6946,222,8,335.27
+2025-10-16,Social Ads,Black Friday Prep,95.17,3915,177,3,242.54
+2025-10-16,Email,Black Friday Prep,11.31,4602,111,8,620.78
+2025-10-16,Affiliates,Always On,201.43,4482,236,6,388.13
+2025-10-16,Content/SEO,Always On,55.08,9241,316,13,770.52
+2025-10-17,Search Ads,Always On,122.23,3853,96,3,180.21
+2025-10-17,Social Ads,Always On,73.96,4358,130,2,127.86
+2025-10-17,Email,Always On,13.63,5530,157,8,733.7
+2025-10-17,Affiliates,Always On,230.62,12005,306,9,786.18
+2025-10-17,Content/SEO,Black Friday Prep,48.48,9694,270,10,873.1
+2025-10-18,Search Ads,Black Friday Prep,427.79,6427,310,14,902.1
+2025-10-18,Social Ads,Autumn Launch,169.76,5236,248,4,216.54
+2025-10-18,Email,Black Friday Prep,18.61,4436,206,11,497.44
+2025-10-18,Affiliates,Autumn Launch,92.65,2709,135,3,141.19
+2025-10-18,Content/SEO,Autumn Launch,43.2,5866,238,8,335.39
+2025-10-19,Search Ads,Autumn Launch,327.07,5783,252,15,1213.89
+2025-10-19,Social Ads,Autumn Launch,150.85,5870,243,5,486.26
+2025-10-19,Email,Always On,19.49,4362,172,10,948.96
+2025-10-19,Affiliates,Black Friday Prep,126.4,7757,195,7,415.61
+2025-10-19,Content/SEO,Always On,63.18,14646,375,15,1377.39
+2025-10-20,Search Ads,Always On,370.87,6082,271,9,574.1
+2025-10-20,Social Ads,Always On,131.24,6671,205,4,201.09
+2025-10-20,Email,Autumn Launch,10.66,2873,95,5,487.36
+2025-10-20,Affiliates,Black Friday Prep,144.82,4844,225,7,434.43
+2025-10-20,Content/SEO,Autumn Launch,39.3,6413,182,6,573.36
+2025-10-21,Search Ads,Always On,358.16,11852,335,19,1580.41
+2025-10-21,Social Ads,Black Friday Prep,202.28,8774,314,8,447.26
+2025-10-21,Email,Autumn Launch,11.9,4241,101,5,404.16
+2025-10-21,Affiliates,Black Friday Prep,82.58,4301,101,3,275.53
+2025-10-21,Content/SEO,Always On,63.56,6349,322,13,707.96
+2025-10-22,Search Ads,Black Friday Prep,342.51,8532,264,15,876.02
+2025-10-22,Social Ads,Autumn Launch,88.51,2806,131,3,250.58
+2025-10-22,Email,Black Friday Prep,8.94,2615,87,4,329.52
+2025-10-22,Affiliates,Autumn Launch,105.66,3884,123,3,269.76
+2025-10-22,Content/SEO,Autumn Launch,99.26,16724,456,13,539.54
+2025-10-23,Search Ads,Always On,252.93,5010,208,10,977.14
+2025-10-23,Social Ads,Autumn Launch,182.88,9129,264,7,511.25
+2025-10-23,Email,Black Friday Prep,35.09,13118,382,29,1397.48
+2025-10-23,Affiliates,Black Friday Prep,318.94,11958,385,15,1006.89
+2025-10-23,Content/SEO,Autumn Launch,39.83,8214,203,5,214.26
+2025-10-24,Search Ads,Black Friday Prep,199.75,7865,188,10,752.2
+2025-10-24,Social Ads,Black Friday Prep,91.74,4708,157,2,84.62
+2025-10-24,Email,Autumn Launch,18.08,5453,172,11,1087.22
+2025-10-24,Affiliates,Autumn Launch,169.87,6956,203,5,218.91
+2025-10-24,Content/SEO,Autumn Launch,107.82,17490,496,14,1106.62
+2025-10-25,Search Ads,Black Friday Prep,446.36,7683,396,14,1331.32
+2025-10-25,Social Ads,Always On,219.89,13962,377,7,573.3
+2025-10-25,Email,Black Friday Prep,27.67,7021,246,19,1100.83
+2025-10-25,Affiliates,Autumn Launch,350.17,10633,493,11,992.65
+2025-10-25,Content/SEO,Autumn Launch,53.03,6765,253,9,614.03
+2025-10-26,Search Ads,Black Friday Prep,237.17,5884,167,8,696.45
+2025-10-26,Social Ads,Black Friday Prep,224.01,11708,380,9,687.06
+2025-10-26,Email,Black Friday Prep,51.79,15669,477,22,1118.11
+2025-10-26,Affiliates,Always On,258.69,13928,368,12,541.32
+2025-10-26,Content/SEO,Autumn Launch,56.37,9095,237,9,882.63
+2025-10-27,Search Ads,Always On,254.99,5214,234,9,524.76
+2025-10-27,Social Ads,Black Friday Prep,221.36,12731,421,7,444.53
+2025-10-27,Email,Always On,16.68,5191,187,14,1224.68
+2025-10-27,Affiliates,Black Friday Prep,348.95,7156,395,14,602.22
+2025-10-27,Content/SEO,Black Friday Prep,40.72,6609,183,8,639.52
+2025-10-28,Search Ads,Always On,620.77,15911,466,20,1597.11
+2025-10-28,Social Ads,Autumn Launch,164.65,6841,251,5,428.66
+2025-10-28,Email,Black Friday Prep,20.05,9880,230,13,901.13
+2025-10-28,Affiliates,Black Friday Prep,285.63,8393,339,11,1059.84
+2025-10-28,Content/SEO,Autumn Launch,49,8715,281,10,722.25
+2025-10-29,Search Ads,Always On,187.29,5435,191,8,504.47
+2025-10-29,Social Ads,Autumn Launch,156.91,13625,324,6,255.23
+2025-10-29,Email,Black Friday Prep,32.08,12236,296,21,2050.19
+2025-10-29,Affiliates,Always On,187.12,7516,237,7,625.8
+2025-10-29,Content/SEO,Always On,74.38,13049,442,15,1398.98
+2025-10-30,Search Ads,Black Friday Prep,300.46,4842,235,12,827.03
+2025-10-30,Social Ads,Always On,241.3,17078,486,11,644.39
+2025-10-30,Email,Black Friday Prep,16.59,6125,195,10,760.21
+2025-10-30,Affiliates,Black Friday Prep,68.73,1545,84,3,217.19
+2025-10-30,Content/SEO,Autumn Launch,65.26,10472,391,18,1109.97
+2025-10-31,Search Ads,Black Friday Prep,112.47,3141,87,4,168.79
+2025-10-31,Social Ads,Autumn Launch,55.58,1981,94,1,55.74
+2025-10-31,Email,Autumn Launch,39.7,7709,375,21,1345.5
+2025-10-31,Affiliates,Autumn Launch,182.14,5409,267,7,636.91
+2025-10-31,Content/SEO,Always On,42.11,7303,257,9,871.98
+2025-11-01,Search Ads,Black Friday Prep,250.41,5788,227,7,547.12
+2025-11-01,Social Ads,Always On,60.56,3094,86,1,78.6
+2025-11-01,Email,Autumn Launch,32.05,15887,376,18,1402.12
+2025-11-01,Affiliates,Black Friday Prep,84.87,4123,108,4,269.76
+2025-11-01,Content/SEO,Black Friday Prep,46.99,8451,197,8,395.62
+2025-11-02,Search Ads,Autumn Launch,364.1,10711,268,12,789.86
+2025-11-02,Social Ads,Autumn Launch,113.62,6246,168,3,275.18
+2025-11-02,Email,Always On,32.93,12660,361,23,2294.77
+2025-11-02,Affiliates,Black Friday Prep,293.48,12159,337,13,608.6
+2025-11-02,Content/SEO,Autumn Launch,69.26,6841,295,7,432
+2025-11-03,Search Ads,Autumn Launch,194.46,4081,158,9,463.03
+2025-11-03,Social Ads,Autumn Launch,224.16,7391,319,7,695.72
+2025-11-03,Email,Black Friday Prep,7.37,2089,83,4,386.46
+2025-11-03,Affiliates,Always On,166.15,4914,237,8,549.97
+2025-11-03,Content/SEO,Always On,84.39,10876,361,10,906.82
+2025-11-04,Search Ads,Black Friday Prep,366.78,5978,288,14,890.62
+2025-11-04,Social Ads,Black Friday Prep,233.13,11796,370,6,457.86
+2025-11-04,Email,Autumn Launch,21.46,5679,188,14,1259.57
+2025-11-04,Affiliates,Black Friday Prep,86.61,2666,109,4,346.03
+2025-11-04,Content/SEO,Autumn Launch,61.57,10284,352,13,1138.49
+2025-11-05,Search Ads,Black Friday Prep,151.66,2870,113,5,200.52
+2025-11-05,Social Ads,Black Friday Prep,74.59,2592,137,3,230.65
+2025-11-05,Email,Autumn Launch,29.48,13878,360,26,2391.63
+2025-11-05,Affiliates,Always On,200.37,11850,289,6,263.49
+2025-11-05,Content/SEO,Always On,68.57,5883,298,12,820.45
+2025-11-06,Search Ads,Autumn Launch,441.92,7529,374,20,1820.49
+2025-11-06,Social Ads,Black Friday Prep,53.08,3874,105,2,104.93
+2025-11-06,Email,Autumn Launch,31.17,11951,326,20,1525.58
+2025-11-06,Affiliates,Always On,247.44,8070,354,11,668.93
+2025-11-06,Content/SEO,Black Friday Prep,71.1,6401,349,13,1031.27
+2025-11-07,Search Ads,Black Friday Prep,455.81,8919,360,21,1377.84
+2025-11-07,Social Ads,Always On,238.6,7231,346,5,232.7
+2025-11-07,Email,Autumn Launch,30.82,11739,319,21,1540.89
+2025-11-07,Affiliates,Autumn Launch,161.76,4071,172,5,216.12
+2025-11-07,Content/SEO,Always On,29.21,5087,165,5,225.95
+2025-11-08,Search Ads,Always On,300.36,5232,230,13,1245.04
+2025-11-08,Social Ads,Autumn Launch,58.38,4008,113,3,176.74
+2025-11-08,Email,Autumn Launch,24.26,8957,254,17,1045.33
+2025-11-08,Affiliates,Always On,126.02,6713,163,6,291.73
+2025-11-08,Content/SEO,Autumn Launch,34.23,5284,152,5,494.9
+2025-11-09,Search Ads,Always On,108.72,3584,84,5,458.03
+2025-11-09,Social Ads,Black Friday Prep,200.65,5588,297,5,234.25
+2025-11-09,Email,Black Friday Prep,29.39,10014,285,14,955.59
+2025-11-09,Affiliates,Black Friday Prep,152.57,8509,206,8,428.6
+2025-11-09,Content/SEO,Always On,29.75,6355,169,6,330.68
+2025-11-10,Search Ads,Autumn Launch,456.52,7387,320,14,1068.62
+2025-11-10,Social Ads,Autumn Launch,146.2,4843,216,5,332.11
+2025-11-10,Email,Always On,34.47,10435,291,21,1713.56
+2025-11-10,Affiliates,Autumn Launch,225.01,12128,331,7,381.47
+2025-11-10,Content/SEO,Black Friday Prep,32.31,4940,139,5,476.8
+2025-11-11,Search Ads,Always On,310.29,8581,268,13,964.67
+2025-11-11,Social Ads,Autumn Launch,120.17,6229,227,3,137.11
+2025-11-11,Email,Always On,24.33,5409,203,13,674.49
+2025-11-11,Affiliates,Autumn Launch,199.57,7539,279,9,680.6
+2025-11-11,Content/SEO,Always On,45.9,6476,235,11,594.02
+2025-11-12,Search Ads,Black Friday Prep,125.52,4399,122,4,395.5
+2025-11-12,Social Ads,Always On,189.51,7886,317,5,229.41
+2025-11-12,Email,Autumn Launch,12.78,5039,142,8,693.23
+2025-11-12,Affiliates,Black Friday Prep,136.96,3706,153,5,328.97
+2025-11-12,Content/SEO,Black Friday Prep,14.65,2205,81,3,203.75
+2025-11-13,Search Ads,Black Friday Prep,175.68,5265,130,4,298.94
+2025-11-13,Social Ads,Always On,208,11990,309,8,329.59
+2025-11-13,Email,Always On,23.84,7817,242,15,1157.95
+2025-11-13,Affiliates,Always On,151.54,5616,158,6,424.01
+2025-11-13,Content/SEO,Black Friday Prep,66.8,13001,346,9,389.24
+2025-11-14,Search Ads,Black Friday Prep,284.93,12074,290,14,1040.32
+2025-11-14,Social Ads,Autumn Launch,179.06,9551,351,7,540.71
+2025-11-14,Email,Always On,21.26,6870,251,11,956.77
+2025-11-14,Affiliates,Autumn Launch,217.13,5633,228,8,747.58
+2025-11-14,Content/SEO,Autumn Launch,27.73,3109,118,3,168.59
+2025-11-15,Search Ads,Always On,93.51,1968,93,3,221.78
+2025-11-15,Social Ads,Always On,171.69,6790,247,4,173.79
+2025-11-15,Email,Always On,11.64,2223,105,7,552.93
+2025-11-15,Affiliates,Black Friday Prep,70.65,1532,85,3,296.51
+2025-11-15,Content/SEO,Black Friday Prep,55.38,9923,273,8,763.93
+2025-11-16,Search Ads,Autumn Launch,98.69,3388,97,3,155.67
+2025-11-16,Social Ads,Autumn Launch,204,9194,373,8,506.67
+2025-11-16,Email,Always On,12,4694,122,7,534.23
+2025-11-16,Affiliates,Always On,136.6,6290,212,6,452.76
+2025-11-16,Content/SEO,Always On,35.62,4274,154,6,489.39
+2025-11-17,Search Ads,Black Friday Prep,299.57,8883,291,14,583.07
+2025-11-17,Social Ads,Black Friday Prep,175.45,7981,327,8,631.51
+2025-11-17,Email,Black Friday Prep,24.64,5004,262,20,828.74
+2025-11-17,Affiliates,Autumn Launch,170.57,7549,236,8,681.21
+2025-11-17,Content/SEO,Always On,32.63,4629,167,8,691.84
+2025-11-18,Search Ads,Black Friday Prep,294.03,7845,227,7,427.47
+2025-11-18,Social Ads,Always On,146.45,7962,218,3,202.93
+2025-11-18,Email,Always On,15.25,4256,144,9,886.34
+2025-11-18,Affiliates,Always On,247.87,7260,344,11,848.83
+2025-11-18,Content/SEO,Black Friday Prep,17.8,2054,98,3,188.22
+2025-11-19,Search Ads,Always On,268.27,7150,222,12,614.38
+2025-11-19,Social Ads,Autumn Launch,62.23,3730,123,2,148.02
+2025-11-19,Email,Autumn Launch,27.57,8266,271,15,1395.02
+2025-11-19,Affiliates,Autumn Launch,87.8,4434,113,4,180.05
+2025-11-19,Content/SEO,Autumn Launch,49.34,8008,260,7,645.19
+2025-11-20,Search Ads,Autumn Launch,412.41,11976,361,21,1008.84
+2025-11-20,Social Ads,Always On,216.38,15567,378,8,721.15
+2025-11-20,Email,Always On,40.32,7921,345,23,1358.33
+2025-11-20,Affiliates,Always On,231.74,13806,355,13,1265.61
+2025-11-20,Content/SEO,Autumn Launch,30.05,3555,136,4,166.83
+2025-11-21,Search Ads,Black Friday Prep,184.71,4866,157,5,311.45
+2025-11-21,Social Ads,Always On,82.66,2717,123,3,267.08
+2025-11-21,Email,Autumn Launch,30.73,9211,316,21,1004.27
+2025-11-21,Affiliates,Autumn Launch,231.77,6639,259,6,334.18
+2025-11-21,Content/SEO,Always On,28.73,3025,126,3,255.24
+2025-11-22,Search Ads,Autumn Launch,353.22,9931,326,18,875.47
+2025-11-22,Social Ads,Autumn Launch,51.12,2290,88,2,180.4
+2025-11-22,Email,Autumn Launch,51,13664,460,22,2172.09
+2025-11-22,Affiliates,Always On,211.74,6061,292,10,642.67
+2025-11-22,Content/SEO,Always On,67.4,10088,369,14,721.57
+2025-11-23,Search Ads,Black Friday Prep,505.26,15641,364,13,1192.4
+2025-11-23,Social Ads,Black Friday Prep,74.5,5414,153,2,139.57
+2025-11-23,Email,Black Friday Prep,24.62,7682,256,12,1051.53
+2025-11-23,Affiliates,Autumn Launch,210.87,10203,309,11,609.52
+2025-11-23,Content/SEO,Autumn Launch,64.39,8185,384,15,1485.04
+2025-11-24,Search Ads,Always On,290.39,5821,290,10,940.68
+2025-11-24,Social Ads,Autumn Launch,56.94,2333,86,2,121.26
+2025-11-24,Email,Always On,14.26,3908,137,8,638.4
+2025-11-24,Affiliates,Black Friday Prep,170.12,4716,229,7,564.09
+2025-11-24,Content/SEO,Black Friday Prep,23.27,4181,113,4,211.01
+2025-11-25,Search Ads,Autumn Launch,464.62,14029,360,16,1053.44
+2025-11-25,Social Ads,Autumn Launch,74.48,5743,146,2,195.48
+2025-11-25,Email,Autumn Launch,22.31,6891,194,10,932.3
+2025-11-25,Affiliates,Always On,99.35,2574,104,2,92.9
+2025-11-25,Content/SEO,Autumn Launch,55.43,7505,247,8,528.79
+2025-11-26,Search Ads,Black Friday Prep,483.84,12514,377,14,1135.43
+2025-11-26,Social Ads,Always On,170.18,11767,298,5,459.78
+2025-11-26,Email,Autumn Launch,21.69,7497,243,15,786.39
+2025-11-26,Affiliates,Autumn Launch,283.2,13976,331,8,731.4
+2025-11-26,Content/SEO,Autumn Launch,80.99,13076,409,14,1115.51
+2025-11-27,Search Ads,Always On,391.34,10157,343,11,482.07
+2025-11-27,Social Ads,Always On,135.26,6810,279,7,669.19
+2025-11-27,Email,Autumn Launch,12.32,3375,109,8,557.44
+2025-11-27,Affiliates,Autumn Launch,267.83,12368,329,9,846.51
+2025-11-27,Content/SEO,Black Friday Prep,17.84,2318,99,4,181.92
+2025-11-28,Search Ads,Black Friday Prep,340.44,7940,348,13,1212.2
+2025-11-28,Social Ads,Black Friday Prep,122.41,8502,244,3,242.97
+2025-11-28,Email,Autumn Launch,29.33,7996,363,25,1055.12
+2025-11-28,Affiliates,Always On,370.89,15023,470,13,1097.74
+2025-11-28,Content/SEO,Autumn Launch,59,8135,250,7,654.44
+2025-11-29,Search Ads,Always On,346.94,13526,325,17,1290.33
+2025-11-29,Social Ads,Autumn Launch,241.81,13573,433,7,418.82
+2025-11-29,Email,Always On,13.49,5580,161,8,353.11
+2025-11-29,Affiliates,Always On,230.44,9434,326,7,472.7
+2025-11-29,Content/SEO,Autumn Launch,27.55,3939,120,5,386.5

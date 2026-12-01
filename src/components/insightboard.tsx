@@ -2,136 +2,280 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Badge } from "@/components/kit/ui";
 import { AIModePanel } from "@/components/kit/ai-mode-panel";
-import { ResultChart } from "@/components/result-chart";
+import { ResultChart, downloadChartPNG } from "@/components/result-chart";
+import { Dashboard, PinnedBoard } from "@/components/mini-dashboard";
+import { ProfilePanel } from "@/components/profile-panel";
 import { useAISettings } from "@/lib/ai-settings";
 import { tableNameFromFile, toCSV } from "@/lib/csv";
-import { suggestChart } from "@/lib/chart";
-import { RECORDED, SAMPLE_TABLE, SAMPLE_URL, findRecorded } from "@/lib/demo";
-import { loadCSV, runSQL, type QueryResult } from "@/lib/duck";
-import { generateSQL, type Schema } from "@/lib/nlsql";
+import { chartChoices, suggestChart, type ChartSpec } from "@/lib/chart";
+import { DATASETS, datasetByTable, findRecordedIn, type Dataset } from "@/lib/datasets";
+import { buildAutoDashboard } from "@/lib/autodash";
+import { dropTable, loadCSV, runSQL, type QueryResult } from "@/lib/duck";
+import { explainResult } from "@/lib/insights";
+import { explainWithAI, generateSQL, type Schema } from "@/lib/nlsql";
+import { addHistory, loadHistory, persistHistory, type HistoryItem } from "@/lib/history";
+import { addPin, decodeBoard, encodeBoard, loadBoard, persistBoard, removePin, type Board } from "@/lib/board";
 import { addSaved, loadSaved, persistSaved, removeSaved, type SavedQuestion } from "@/lib/saved";
 
-type Run = { question: string; sql: string; explanation: string; result: QueryResult; source: "recorded" | "ai" };
+type Run = { question: string; sql: string; explanation: string; result: QueryResult; source: "recorded" | "ai" | "sql"; recordedId?: string };
 const MAX_CSV_BYTES = 50 * 1024 * 1024;
+const SQL_PLACEHOLDER = "SELECT region, ROUND(SUM(units * unit_price), 2) AS revenue\nFROM sales\nGROUP BY region\nORDER BY revenue DESC";
+const TYPE_LABEL: Record<ChartSpec["type"], string> = { bar: "Bar", line: "Line", area: "Area" };
 
 export function InsightBoard() {
   const ai = useAISettings();
-  const [schema, setSchema] = useState<Schema | null>(null);
-  const [status, setStatus] = useState("Loading sample data…");
+  const [schemas, setSchemas] = useState<Schema[]>([]);
+  const [active, setActive] = useState("");
+  const [builtin, setBuiltin] = useState<string[]>([]); // table names that came from the gallery
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
+  const [mode, setMode] = useState<"ask" | "sql">("ask");
+  const [sqlText, setSqlText] = useState("");
   const [run, setRun] = useState<Run | null>(null);
+  const [chartType, setChartType] = useState<ChartSpec["type"] | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<SavedQuestion[]>([]);
-  const [isSample, setIsSample] = useState(true);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [board, setBoard] = useState<Board>({ dataset: "", pins: [] });
+  const [version, setVersion] = useState("0");
+  const [follow, setFollow] = useState("");
+  const [insight, setInsight] = useState<string[] | null>(null);
+  const [aiInsight, setAiInsight] = useState("");
+  const [shareUrl, setShareUrl] = useState("");
+  const [notice, setNotice] = useState("");
+  const [profOpen, setProfOpen] = useState(false);
   const started = useRef(false);
+  const chartBox = useRef<HTMLDivElement>(null);
+  const loading = useRef<Promise<Schema | null> | null>(null);
+  const pendingBoard = useRef<Board | null>(null);
+
+  const schema = schemas.find((s) => s.table === active) ?? schemas[0] ?? null;
+  const dataset: Dataset | undefined = schema && builtin.includes(schema.table) ? datasetByTable(schema.table) : undefined;
 
   const updateSaved = (next: SavedQuestion[]) => { setSaved(next); persistSaved(localStorage, next); };
+  const updateBoard = (next: Board) => { setBoard(next); persistBoard(localStorage, next); setShareUrl(""); };
+  const remember = (text: string, kind: HistoryItem["kind"], table: string) => setHistory((h) => { const n = addHistory(h, text, kind, table); persistHistory(localStorage, n); return n; });
 
-  const ingest = useCallback(async (table: string, text: string, sample: boolean) => {
-    setError(""); setRun(null); setStatus("Loading data into DuckDB (in your browser)…");
-    try { const sc = await loadCSV(table, text); setSchema(sc); setIsSample(sample); setStatus(""); return sc; }
-    catch (e) { setStatus(""); setError(`Could not read that CSV: ${(e as Error).message}`); return null; }
+  const ingest = useCallback(async (table: string, text: string, fromGallery: boolean) => {
+    setError(""); setStatus(`Loading ${table} into DuckDB (in your browser)…`);
+    try {
+      const sc = await loadCSV(table, text);
+      setSchemas((l) => [...l.filter((s) => s.table !== sc.table), sc]);
+      setBuiltin((b) => (fromGallery ? [...b.filter((x) => x !== sc.table), sc.table] : b.filter((x) => x !== sc.table)));
+      setActive(sc.table); setVersion((v) => `${Number(v.split(":")[0]) + 1}:${sc.table}`); setStatus(""); setRun(null); setInsight(null);
+      return sc;
+    } catch (e) { setStatus(""); setError(`Could not read that CSV: ${(e as Error).message}`); return null; }
   }, []);
 
-  // The 33 MB DuckDB engine is only fetched on the first interaction (or when a question is asked), so the page itself stays light.
-  const loading = useRef<Promise<Schema | null> | null>(null);
-  const loadSample = useCallback(() => {
-    loading.current ??= (async () => { const t = await (await fetch(SAMPLE_URL)).text(); return ingest(SAMPLE_TABLE, t, true); })().catch((e) => { setStatus(""); setError(String(e)); loading.current = null; return null; });
-    return loading.current;
+  const loadDataset = useCallback(async (ds: Dataset) => {
+    setError(""); setStatus(`Loading ${ds.label}…`);
+    try { return await ingest(ds.table, await (await fetch(ds.url)).text(), true); }
+    catch (e) { setStatus(""); setError(String(e)); return null; }
   }, [ingest]);
+
+  // The 33 MB DuckDB engine is only fetched on the first interaction (or when a question is asked), so the page itself stays light.
+  const loadSample = useCallback(() => {
+    loading.current ??= (async () => {
+      const b = pendingBoard.current; pendingBoard.current = null;
+      const ds = (b && DATASETS.find((d) => d.id === b.dataset)) || DATASETS[0];
+      const sc = await loadDataset(ds);
+      if (b && sc) { updateBoard(b); setNotice(`Opened a shared dashboard with ${b.pins.length} chart${b.pins.length === 1 ? "" : "s"}.`); }
+      return sc;
+    })().catch((e) => { setStatus(""); setError(String(e)); loading.current = null; return null; });
+    return loading.current;
+  }, [loadDataset]);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    setSaved(loadSaved(localStorage));
+    setSaved(loadSaved(localStorage)); setHistory(loadHistory(localStorage)); setBoard(loadBoard(localStorage));
+    const shared = decodeBoard(window.location.hash);
+    if (shared && DATASETS.some((d) => d.id === shared.dataset) && shared.pins.length) { pendingBoard.current = shared; void loadSample(); return; }
     const evs = ["pointerdown", "keydown", "touchstart", "wheel", "focusin"] as const;
     const go = () => { evs.forEach((e) => window.removeEventListener(e, go)); void loadSample(); };
     evs.forEach((e) => window.addEventListener(e, go, { passive: true }));
     return () => evs.forEach((e) => window.removeEventListener(e, go));
   }, [loadSample]);
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    if (f.size > MAX_CSV_BYTES) { setError("File is over 50 MB: please use a smaller CSV."); return; }
-    await ingest(tableNameFromFile(f.name), await f.text(), false);
+  const onFiles = async (files: FileList | null) => {
+    if (!files) return;
+    for (const f of Array.from(files)) {
+      if (f.size > MAX_CSV_BYTES) { setError(`${f.name} is over 50 MB: please use a smaller CSV.`); continue; }
+      await ingest(tableNameFromFile(f.name), await f.text(), false);
+    }
+  };
+  const removeTable = async (t: string) => {
+    await dropTable(t);
+    setSchemas((l) => { const n = l.filter((s) => s.table !== t); setActive((a) => (a === t ? n[0]?.table ?? "" : a)); return n; });
+    setBuiltin((b) => b.filter((x) => x !== t)); setRun(null); setVersion((v) => `${Number(v.split(":")[0]) + 1}:`);
   };
 
-  const ask = async (qText: string) => {
+  const show = (r: Run) => { setRun(r); setChartType(null); setInsight(null); setAiInsight(""); setFollow(""); };
+
+  const ask = async (qText: string, prior?: { question: string; sql: string }) => {
     const text = qText.trim();
     if (!text) return;
-    setError(""); setBusy(true); setQuestion(text);
+    setError(""); setBusy(true); setQuestion(prior ? "" : text);
     try {
-      const sc = schema ?? (await loadSample());
+      const fresh = !schemas.length;
+      const loaded = schemas.length ? schemas : [await loadSample()].filter((x): x is Schema => !!x);
+      const sc = schema ?? loaded[0];
       if (!sc) throw new Error("The sample data could not be loaded. Reload the page and try again.");
       if (ai.config) {
-        const a = await generateSQL(ai.config, text, sc, async (sql) => { await runSQL(sql); });
-        setRun({ question: text, ...a, result: await runSQL(a.sql), source: "ai" });
+        const a = await generateSQL(ai.config, text, loaded.length > 1 ? loaded : sc, async (sql) => { await runSQL(sql); }, undefined, prior);
+        show({ question: text, ...a, result: await runSQL(a.sql), source: "ai" });
       } else {
-        const rec = isSample ? findRecorded(text) : undefined;
-        if (!rec) throw new Error(isSample ? "Demo mode only answers the recorded questions. Pick one below, or switch to “Use my own key” to ask anything." : "Demo mode only works on the bundled sample data. Add your own API key to ask questions about your CSV.");
-        setRun({ question: text, sql: rec.sql, explanation: rec.explanation, result: await runSQL(rec.sql), source: "recorded" });
+        const ds = datasetByTable(sc.table);
+        const isBuiltin = fresh || builtin.includes(sc.table);
+        const rec = ds && isBuiltin ? findRecordedIn(ds, text) : undefined;
+        if (!rec) throw new Error(ds && isBuiltin ? "Demo mode only answers the recorded questions. Pick one below, or switch to “Use my own key” to ask anything." : "Demo mode only works on the bundled datasets. Add your own API key to ask questions about your CSV, or use the SQL editor.");
+        show({ question: text, sql: rec.sql, explanation: rec.explanation, result: await runSQL(rec.sql), source: "recorded", recordedId: rec.id });
       }
+      remember(text, "question", sc.table);
     } catch (e) { setError((e as Error).message); setRun(null); }
     finally { setBusy(false); }
   };
 
-  const chart = useMemo(() => (run ? suggestChart(run.result.columns, run.result.rows) : null), [run]);
+  const runEditor = async () => {
+    const sql = sqlText.trim();
+    if (!sql) return;
+    setError(""); setBusy(true);
+    try {
+      if (!schemas.length) await loadSample();
+      show({ question: "SQL editor query", sql, explanation: "Your own SQL, run through the same read-only guard as AI-written queries.", result: await runSQL(sql), source: "sql" });
+      remember(sql, "sql", schema?.table ?? "");
+    } catch (e) { setError((e as Error).message); setRun(null); }
+    finally { setBusy(false); }
+  };
+
+  const spec = useMemo(() => (run ? suggestChart(run.result.columns, run.result.rows) : null), [run]);
+  const shownSpec: ChartSpec | null = spec ? { ...spec, type: chartType ?? spec.type } : null;
+  const auto = useMemo(() => (schema && !dataset ? buildAutoDashboard(schema) : null), [schema, dataset]);
+  const dash = dataset ? { kpis: dataset.kpis, charts: dataset.charts, title: `${dataset.label} dashboard` } : auto ? { ...auto, title: `Auto dashboard: ${schema?.table}` } : null;
+  const followUps = dataset && run?.recordedId ? dataset.followUps.filter((f) => f.after === run.recordedId) : [];
+
   const download = () => {
     if (!run) return;
     const url = URL.createObjectURL(new Blob([toCSV(run.result.columns, run.result.rows)], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = "insightboard-result.csv"; a.click(); URL.revokeObjectURL(url);
   };
+  const explain = async (withAI: boolean) => {
+    if (!run) return;
+    setInsight(explainResult(run.result.columns, run.result.rows));
+    if (withAI && ai.config) {
+      setAiInsight("Asking your AI provider…");
+      try { setAiInsight(await explainWithAI(ai.config, run.question, run.result.columns, run.result.rows)); } catch (e) { setAiInsight(`AI explanation failed: ${(e as Error).message}`); }
+    }
+  };
+  const pin = () => {
+    if (!run || !shownSpec) return;
+    updateBoard(addPin(board, dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }));
+    setNotice("Pinned to My dashboard.");
+  };
+  const boardDs = DATASETS.find((d) => d.id === board.dataset);
+  const boardReady = board.pins.length > 0 && (boardDs ? schemas.some((s) => s.table === boardDs.table) : board.dataset.startsWith("custom:") && schemas.some((s) => s.table === board.dataset.slice(7)));
+  const share = async () => {
+    const url = `${window.location.origin}${window.location.pathname}#b=${encodeBoard(board)}`;
+    setShareUrl(url);
+    try { await navigator.clipboard.writeText(url); setNotice("Share link copied."); } catch { setNotice("Copy the link below."); }
+  };
   const fmt = (v: unknown) => (typeof v === "number" ? new Intl.NumberFormat("en").format(v) : v === null ? "" : String(v));
-    const mySaved = saved.filter((s) => s.table === schema?.table);
+  const mySaved = saved.filter((s) => s.table === schema?.table);
+  const myHistory = history.filter((h) => !schema || h.table === schema.table || h.table === "");
+  const choices = chartChoices(spec);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">1. Your data</h2>
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {status || (schema ? `${schema.table}: ${schema.rowCount.toLocaleString("en")} rows, ${schema.columns.length} columns${isSample ? " (sample sales data)" : ""}` : "Sample sales data loads (in your browser) when you start using the page.")}
+                {status || (schema ? `${schema.table}: ${schema.rowCount.toLocaleString("en")} rows, ${schema.columns.length} columns${dataset ? ` (${dataset.label} sample)` : ""}` : "Sample data loads (in your browser) when you start using the page.")}
               </p>
             </div>
-            <label className="cursor-pointer rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-primary">
-              Upload CSV
-              <input type="file" accept=".csv,text/csv" className="sr-only" aria-label="Upload CSV file" onChange={(e) => onFile(e.target.files?.[0])} />
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-primary">
+              Upload CSV files
+              <input type="file" multiple accept=".csv,text/csv" className="sr-only" aria-label="Upload CSV file" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
             </label>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Your file is read and queried entirely in this browser tab. It is never uploaded. With your own key, only the column names and 3 sample rows go to your chosen AI provider.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Files are read and queried entirely in this browser tab and never uploaded. Upload several CSVs and ask questions that join them. With your own key, only column names and 3 sample rows per table go to your chosen AI provider.</p>
+          <div className="mt-3" role="group" aria-label="Sample datasets">
+            <p className="text-xs font-medium text-muted-foreground">Sample datasets</p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {DATASETS.map((d) => <Button key={d.id} variant={schema?.table === d.table && dataset?.id === d.id ? "primary" : "outline"} className="!px-3 !py-1.5 text-xs" aria-pressed={schema?.table === d.table && dataset?.id === d.id} title={d.description} disabled={!!status} onClick={() => void loadDataset(d)}>{d.label}</Button>)}
+            </div>
+          </div>
+          {schemas.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Loaded tables">
+              {schemas.map((s) => (
+                <li key={s.table} className="flex items-center overflow-hidden rounded-lg border border-border text-xs">
+                  <button className={`min-h-9 px-3 ${s.table === schema?.table ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={s.table === schema?.table} onClick={() => { setActive(s.table); setRun(null); }}>{s.table} · {s.rowCount.toLocaleString("en")} rows</button>
+                  <button className="min-h-9 border-l border-border px-2.5 text-muted-foreground hover:text-foreground" aria-label={`Remove table ${s.table}`} onClick={() => void removeTable(s.table)}>✕</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {schemas.length > 1 && <p className="mt-2 text-xs text-muted-foreground" data-testid="join-hint">{schemas.length} tables loaded: write a JOIN in the SQL editor, or (with your own key) ask in plain English; the model sees every table’s columns.</p>}
           {schema && <p className="mt-3 flex flex-wrap gap-1.5">{schema.columns.map((c) => <Badge key={c.name}>{c.name} · {c.type.toLowerCase()}</Badge>)}</p>}
+          {schema && <details className="mt-3" onToggle={(e) => setProfOpen(e.currentTarget.open)}><summary className="min-h-9 cursor-pointer py-1.5 text-sm font-medium">Data profile: types, missing values, outliers</summary><div className="mt-2">{profOpen && <ProfilePanel key={`${schema.table}:${schema.rowCount}:${version}`} schema={schema} />}</div></details>}
         </Card>
 
+        {dash && schema && <Dashboard key={`${schema.table}:${dataset?.id ?? "up"}`} title={dash.title} kpis={dash.kpis} charts={dash.charts} version={version} />}
+
         <Card>
-          <h2 className="text-lg font-semibold">2. Ask a question</h2>
-          <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
-            <label className="sr-only" htmlFor="q">Your question</label>
-            <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. Which region earns the most revenue?" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
-            <Button type="submit" disabled={busy || !question.trim()}>{busy ? "Thinking…" : "Ask"}</Button>
-          </form>
-          {isSample && !ai.config && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">2. Ask a question</h2>
+            <div role="group" aria-label="Mode" className="flex overflow-hidden rounded-lg border border-border text-sm">
+              <button className={`min-h-9 px-3 ${mode === "ask" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>Ask in English</button>
+              <button className={`min-h-9 border-l border-border px-3 ${mode === "sql" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "sql"} onClick={() => setMode("sql")}>SQL editor</button>
+            </div>
+          </div>
+          {mode === "ask" ? (
+            <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
+              <label className="sr-only" htmlFor="q">Your question</label>
+              <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. Which region earns the most revenue?" className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+              <Button type="submit" disabled={busy || !question.trim()}>{busy ? "Thinking…" : "Ask"}</Button>
+            </form>
+          ) : (
+            <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); void runEditor(); }}>
+              <label className="text-xs text-muted-foreground" htmlFor="sql">One read-only SELECT (or WITH … SELECT) on your loaded tables. Same guard as AI-written SQL: no file functions, no DDL/DML, 1,000 rows, 15 s.</label>
+              <textarea id="sql" value={sqlText} onChange={(e) => setSqlText(e.target.value)} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void runEditor(); } }} rows={5} spellCheck={false} placeholder={SQL_PLACEHOLDER} className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs" />
+              <div className="flex flex-wrap items-center gap-2"><Button type="submit" disabled={busy || !sqlText.trim()}>{busy ? "Running…" : "Run SQL"}</Button><span className="text-xs text-muted-foreground">Ctrl/⌘ + Enter</span>
+                {schema && <Button type="button" variant="outline" onClick={() => setSqlText(`SELECT * FROM "${schema.table}" LIMIT 20`)}>Preview {schema.table}</Button>}</div>
+            </form>
+          )}
+          {mode === "ask" && (dataset || !schemas.length) && !ai.config && (
             <div className="mt-3">
-              <p className="text-xs text-muted-foreground">Demo mode: recorded questions on the sample data</p>
+              <p className="text-xs text-muted-foreground">Demo mode: recorded questions on the {(dataset ?? DATASETS[0]).label.toLowerCase()} sample</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
-                {RECORDED.map((r) => <Button key={r.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void ask(r.question)}>{r.question}</Button>)}
+                {(dataset ?? DATASETS[0]).recorded.map((r) => <Button key={r.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void ask(r.question)}>{r.question}</Button>)}
               </div>
             </div>
           )}
-          {error && <p role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm">{error}</p>}
+          {error && <p role="alert" data-testid="error" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm">{error}</p>}
+          {notice && <p role="status" className="mt-3 text-xs text-muted-foreground">{notice}</p>}
         </Card>
 
         {run && (
           <Card aria-live="polite" data-testid="result">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{run.question}</h2>
-              <Badge>{run.source === "recorded" ? "Recorded demo run" : "AI-generated"}</Badge>
+              <Badge>{run.source === "recorded" ? "Recorded demo run" : run.source === "ai" ? "AI-generated" : "Your SQL"}</Badge>
             </div>
             <p className="mt-2 text-sm">{run.explanation}</p>
-            {chart && <div className="mt-4"><ResultChart spec={chart} rows={run.result.rows} xLabel={run.result.columns[chart.x]} yLabel={run.result.columns[chart.y]} /></div>}
-            <div className="mt-4 max-h-80 overflow-auto rounded-lg border border-border">
+            {shownSpec && (
+              <div className="mt-4">
+                <div role="group" aria-label="Chart type" className="mb-2 flex flex-wrap gap-2">
+                  {choices.map((t) => <Button key={t} variant={shownSpec.type === t ? "primary" : "outline"} className="!px-3 !py-1 text-xs" aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</Button>)}
+                  <Button variant="outline" className="!px-3 !py-1 text-xs" onClick={() => void downloadChartPNG(chartBox.current, "insightboard-chart.png").catch((e) => setError((e as Error).message))}>Download PNG</Button>
+                </div>
+                <div ref={chartBox}><ResultChart spec={shownSpec} rows={run.result.rows} xLabel={run.result.columns[shownSpec.x]} yLabel={run.result.columns[shownSpec.y]} /></div>
+              </div>
+            )}
+            <div tabIndex={0} role="region" aria-label="Result rows" className="mt-4 max-h-80 overflow-auto rounded-lg border border-border">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Query result</caption>
                 <thead className="sticky top-0 bg-muted"><tr>{run.result.columns.map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr></thead>
@@ -139,13 +283,47 @@ export function InsightBoard() {
               </table>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{run.result.rows.length} row{run.result.rows.length === 1 ? "" : "s"} (max 1,000 shown)</p>
-            <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Show the SQL</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>
+            <details className="mt-3"><summary className="min-h-9 cursor-pointer py-1.5 text-sm font-medium">Show the SQL</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>
+            {insight && (
+              <div className="mt-3 rounded-lg border border-border p-3 text-sm" data-testid="insight">
+                <p className="font-medium">What this result says</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">{insight.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                {aiInsight && <p className="mt-2 border-t border-border pt-2"><span className="font-medium">AI explanation: </span>{aiInsight}</p>}
+              </div>
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => schema && updateSaved(addSaved(saved, run.question, schema.table))}>Save question</Button>
+              <Button variant="outline" onClick={() => schema && updateSaved(addSaved(saved, run.question, schema.table))} disabled={run.source === "sql"}>Save question</Button>
+              <Button variant="outline" onClick={() => void explain(false)}>Explain this result</Button>
+              {ai.config && <Button variant="outline" onClick={() => void explain(true)}>Explain with AI</Button>}
+              <Button variant="outline" onClick={pin} disabled={!shownSpec}>Pin to my dashboard</Button>
               <Button variant="outline" onClick={download}>Download CSV</Button>
             </div>
+            {(ai.config || followUps.length > 0) && (
+              <div className="mt-4 border-t border-border pt-3">
+                <p className="text-sm font-medium">Follow up</p>
+                {ai.config && run.source !== "sql" && (
+                  <form className="mt-2 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void ask(follow, { question: run.question, sql: run.sql }); }}>
+                    <label className="sr-only" htmlFor="follow">Refine this result</label>
+                    <input id="follow" value={follow} onChange={(e) => setFollow(e.target.value)} placeholder="e.g. only for 2025, or break it down by category" className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                    <Button type="submit" disabled={busy || !follow.trim()}>Refine</Button>
+                  </form>
+                )}
+                {followUps.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{followUps.map((f) => <Button key={f.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void ask(f.question)}>{f.question}</Button>)}</div>}
+              </div>
+            )}
           </Card>
         )}
+
+        <Card data-testid="my-dashboard">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">My dashboard</h2>
+            {board.pins.length > 0 && boardDs && <Button variant="outline" onClick={() => void share()}>Copy share link</Button>}
+          </div>
+          {board.pins.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Pin any result chart to build your own dashboard. Pins are stored in this browser (SQL only, never data).</p>
+            : boardReady ? <div className="mt-3"><PinnedBoard pins={board.pins} version={version} onRemove={(id) => updateBoard(removePin(board, id))} /></div>
+            : <p className="mt-2 text-sm text-muted-foreground">{board.pins.length} pinned chart{board.pins.length === 1 ? "" : "s"} for {boardDs ? boardDs.label : board.dataset.replace("custom:", "your table ")}. {boardDs ? <Button variant="outline" className="ml-1 !px-3 !py-1 text-xs" onClick={() => void loadDataset(boardDs)}>Load {boardDs.label}</Button> : "Upload that CSV again to view them."}</p>}
+          {shareUrl && <div className="mt-3"><label className="text-xs text-muted-foreground" htmlFor="share">Anyone opening this link sees these charts on the same sample data. It holds only titles and SQL, no data.</label><input id="share" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs" /></div>}
+        </Card>
       </div>
 
       <aside className="space-y-6">
@@ -156,9 +334,20 @@ export function InsightBoard() {
             <ul className="mt-2 space-y-2">
               {mySaved.map((s) => (
                 <li key={s.id} className="flex items-start justify-between gap-2 text-sm">
-                  <button className="text-left underline-offset-2 hover:underline" onClick={() => void ask(s.question)}>{s.question}</button>
-                  <button className="shrink-0 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove saved question: ${s.question}`} onClick={() => updateSaved(removeSaved(saved, s.id))}>Remove</button>
+                  <button className="min-h-9 text-left underline-offset-2 hover:underline" onClick={() => void ask(s.question)}>{s.question}</button>
+                  <button className="min-h-9 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove saved question: ${s.question}`} onClick={() => updateSaved(removeSaved(saved, s.id))}>Remove</button>
                 </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card>
+          <h2 className="text-lg font-semibold">History</h2>
+          {myHistory.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Your last 20 questions and SQL runs appear here.</p> : (
+            <ul className="mt-2 space-y-1">
+              {myHistory.slice(0, 8).map((h) => (
+                <li key={h.id}><button className="min-h-9 w-full text-left text-sm underline-offset-2 hover:underline" onClick={() => { if (h.kind === "sql") { setMode("sql"); setSqlText(h.text); } else { setMode("ask"); setQuestion(h.text); } }}>
+                  <span className="mr-1 text-xs text-muted-foreground">{h.kind === "sql" ? "SQL" : "Q"}</span><span className="break-words">{h.text.length > 70 ? `${h.text.slice(0, 70)}…` : h.text}</span></button></li>
               ))}
             </ul>
           )}
