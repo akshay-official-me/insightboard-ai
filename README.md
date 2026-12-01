@@ -41,7 +41,7 @@ flowchart LR
 - Large CSVs are limited by browser memory.
 
 ## Quality
-Measured on the live site (Lighthouse, mobile): Performance LH_PERF, Accessibility 100, Best Practices 100, SEO 100. axe-core finds no violations in light or dark at 360 px and 1280 px. e2e suites pass in Chromium and Firefox (WebKit could not be run on the build host, so it is untested).
+Measured on the live site (Lighthouse, mobile): Performance 92, Accessibility 100, Best Practices 100, SEO 100. axe-core finds no violations in light or dark at 360 px and 1280 px. e2e suites pass in Chromium and Firefox (WebKit could not be run on the build host, so it is untested).
 
 ## Tech
 Next.js (static export), TypeScript, Tailwind 4, DuckDB-WASM 1.30, Vitest, Playwright. No backend, no database, no server cost.
