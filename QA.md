@@ -60,3 +60,10 @@ Defects (none blocks release):
 4. [Low] "Use my own key" with an empty key and Ask shows "Demo mode only answers the recorded questions…". Fix: show "Enter your API key".
 5. [Low] Uploading `sales.csv` silently replaces the built-in sales table (recorded questions then fail); empty file and a .txt are accepted as "0 rows" with no warning. Fix: warn/rename on collision with a bundled table; reject 0-row files with a message.
 Untested: BYOK with a live key, WebKit/Safari, Excel (dropped), screen reader.
+
+## Polish re-check on live 2026-12-01: PASS (a7f3a11)
+- Headers: CSP, X-Frame-Options DENY, nosniff, referrer strict-origin-when-cross-origin all present. No CSP violations/console errors in demo flows.
+- Early click (before hydration) now starts the DuckDB load (PASS); recorded question as first action works at 1280 dark (PASS).
+- Uploading sales.csv keeps built-in sales (288 rows) and adds sales_2 (PASS). Empty own key shows "Enter your API key above..." (PASS). Touch targets <44px at 360px: 0 (PASS); no overflow.
+- React #418 (hydration mismatch, harmless): reproduced on ALL THREE sites, not only flowpilot, in Chromium and Firefox at ~1 in 15 loads (flow 1/15 Chromium, ib 1/15 + dc 1/15 Firefox; 1 more flow hit in 60 Chromium). Served HTML is byte-identical across 8 fetches, so the mismatch is client-side first-render (shared template pattern, e.g. Date.now/localStorage/theme state read during first render; flowpilot use-board.ts:12 useState(() => Date.now()) is one candidate, unconfirmed). React recovers by client-rendering: after a hit, sample inbox loaded and theme toggle worked. No user-visible impact seen. Fix (non-blocking): initialise time/localStorage/theme state to a fixed value and set it in useEffect. Unverified: exact source line.
+Note: after uploading a CSV, recorded sales questions are no longer listed (dataset switches to the upload) - expected.
