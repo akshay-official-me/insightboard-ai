@@ -1,6 +1,8 @@
 # QA: insightboard-ai product upgrade (live https://insightboard-ai.pages.dev, 1 Dec 2026)
 
-**Verdict: FAIL (1 blocking 360px defect, 2 minor). Functional PASS, security PASS. Design review: no generic AI look: PASS.**
+**Verdict: PASS (re-test of 477a20e on live, 1 Dec 2026). Initial round was FAIL; fixed and re-verified live: /app/team, /activity, /app, /settings scrollWidth = 360 in light and dark; welcome modal no longer opens on `?q=` deep links; Pin shows "Pinned to Dashboards." aria-live line. Design review: no generic AI look: PASS.**
+
+_Original round (FAIL) follows._
 Tested live in Chromium (Playwright), light/dark x 1280/360, against PRODUCT-UPGRADE.md + DESIGN-BAR.md.
 
 ## Defects
