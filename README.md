@@ -30,6 +30,7 @@ flowchart LR
 ```
 
 ## Honest limits
+- **BYOK path untested with a live key.** The own-key mode is covered by mocked-provider tests only; it has not been run against a real provider key.
 - Free-text questions need your own API key; demo mode only answers the recorded ones.
 - Text-to-SQL can be wrong. Always check the SQL shown under "Show the SQL".
 - The DuckDB WASM binary is about 33 MB (cached after first load). It is split into 8 MB parts at build time (Cloudflare Pages has a 25 MiB per-file limit) and reassembled in the browser. All assets are self-hosted; no CDN.

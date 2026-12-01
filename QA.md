@@ -26,3 +26,9 @@ Accepted but harmless: `FROM sales AS read_csv` (alias only), TABLESAMPLE, ASOF 
 BYOK key in React state only (password field, never persisted, sent only to the provider); localStorage holds only saved questions and theme; CSV export formula-safe; no XSS sinks (React text/SVG text); wasm same-origin with SHA-256 part check, no CDN; no secrets in git.
 
 Verdict: **PASS.** Fix the non-blocking items before or after launch; none gates deploy.
+
+## Live re-test 2026-12-01 (https://insightboard-ai.pages.dev, main 2c4c8b1): PASS
+- All prior payloads rejected by the guard in <200 ms (BYOK, mocked model reply): `$$` file/url/desync, `FROM sales, 'x.csv'`, `FROM sales, $$x$$`, `E'a'`, `JOIN 'x.csv'`, 6-way cross join, `WITH RECURSIVE`, `read_csv`, backslash, backtick.
+- Timeout: guard-legal 4-way cross join (6.9B rows) stopped with "longer than 15 s" (~32 s incl. retry); the next normal query then ran (5 rows, AI-generated). App recovers.
+- Demo mode: sample loads (288 rows), recorded demo run shows chart + 5 rows.
+- Non-blocking: timeout error takes ~32 s to appear (two 15 s attempts); consider not retrying after a timeout.
