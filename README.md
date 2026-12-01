@@ -36,6 +36,15 @@ flowchart LR
   R --> X[Formula-safe CSV export]
 ```
 
+## Product upgrade (wave 1, 1 Dec 2026)
+Now a multi-page workspace, not one page. Competitor research: `research/COMPETITORS.md`.
+- **Landing, one-click demo sign-in and /signin/** (mock session in localStorage; no real accounts).
+- **Workspace shell:** sidebar, breadcrumbs, mobile drawer, notifications bell, ⌘K palette, toasts, first-run onboarding checklist.
+- **Pages:** Overview, Ask, Library (search, filter, sort, bulk actions), Dashboards, Watchlist (metric alerts), Datasets, Analytics (charts from the app's own activity), Activity (audit log, CSV export), Team (mock roles), Integrations (API keys, connector previews), Usage & billing (plans shown, no payments), Settings.
+- **Answer trust:** every AI answer shows the tables and columns it read, a rule-based confidence label with reasons, retry, and edit-SQL-and-rerun. Streaming is a typing reveal of the answer text.
+- **Seeded persistent data** (localStorage). Team members, activity, invoices and connectors are **sample data**; email/Slack delivery and connectors are previews and send nothing.
+- Old `/#b=` share links forward to `/share/#b=`.
+
 ## What changed in this release
 - **Cancel:** a Cancel button replaces Ask / Run SQL while a query runs. It terminates the DuckDB worker (WASM cannot interrupt a query) and rebuilds it from the CSV text kept in memory, the same recovery path as the 15 s timeout. A cancelled question never shows a late answer.
 - **What changed, and why:** when a dataset loads, cards compare the latest month with the month before for each measure and name the segment (a text column with 2 to 12 values) that moved the total most. Plain arithmetic in DuckDB plus fixed sentence templates, labelled "Computed from your data, not AI-written", so it is the same in demo mode. It is attribution, not proof of cause. Needs a date column and two months of data; otherwise the card says so.
@@ -53,7 +62,7 @@ flowchart LR
 - Large CSVs are limited by browser memory.
 
 ## Quality
-Measured on the live site (Lighthouse, mobile): Performance 92, Accessibility 100, Best Practices 100, SEO 100. axe-core finds no violations in light or dark at 360 px and 1280 px. e2e suites (11 tests incl. the new features) pass in Chromium and Firefox (WebKit could not be run on the build host, so it is untested).
+Measured on the live site (Lighthouse, mobile): Performance 92, Accessibility 100, Best Practices 100, SEO 100. axe-core finds no violations on all 14 pages in light and dark at 360 px and 1280 px, and every touch target is at least 44 px (Chromium). e2e suites (11 tests incl. the new features) pass in Chromium and Firefox (WebKit could not be run on the build host, so it is untested).
 
 ## Tech
 Next.js (static export), TypeScript, Tailwind 4, DuckDB-WASM 1.30, Vitest, Playwright. No backend, no database, no server cost.

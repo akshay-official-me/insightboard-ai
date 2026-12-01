@@ -41,12 +41,12 @@ export function AnalyticsPage() {
       <PageHeader title="Analytics" lede="How your team uses data, computed from this workspace's own activity log (sample history plus whatever you do here)." actions={
         <div><label htmlFor="rg" className="kicker mr-2">Range</label><select id="rg" value={range} onChange={(e) => setRange(Number(e.target.value))} className={inputCls}><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option></select></div>} />
       <div className="space-y-6">
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Queries" value={list.length.toLocaleString("en")} note={`last ${range} days`} />
           <Stat label="Average speed" value={`${avg} ms`} note="average run time" />
           <Stat label="AI-written share" value={`${aiShare}%`} note="rest are recorded or SQL" />
           <Stat label="Busiest day" value={peak ? String(peak[0]) : "n/a"} note={peak ? `${peak[1]} queries` : ""} />
-        </dl>
+        </div>
         <Fig title="Are people using it more?" takeaway={`${list.length} queries over ${range} days; weekends are quiet.`} rows={days} type="area" x="day" y="queries" />
         <div className="grid gap-4 md:grid-cols-2">
           <Fig title="How are answers produced?" takeaway="Share of queries by how the SQL was made." rows={bySource} type="bar" x="source" y="queries" />

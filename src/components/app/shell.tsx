@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-5">
           <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5 truncate">
-            <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="hover:underline">{w.prefs.workspace}</Link></li>
+            <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="inline-flex min-h-11 items-center hover:underline">{w.prefs.workspace}</Link></li>
             <li aria-hidden="true" className="hidden text-muted-foreground sm:block">/</li>
             <li aria-current="page" className="truncate font-medium">{here?.label ?? "Workspace"}</li></ol></nav>
           <button onClick={() => setCmd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">

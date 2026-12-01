@@ -40,7 +40,7 @@ export function OverviewPage() {
             <input id="quick" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask your data anything, e.g. Which region earns the most revenue?" className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm" />
             <Button type="submit" disabled={!q.trim()}>Ask</Button>
           </form>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Try:{DATASETS[0].recorded.slice(0, 3).map((x) => <Link key={x.id} className="underline underline-offset-2" href={`/app/ask/?q=${encodeURIComponent(x.question)}`}>{x.question}</Link>)}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Try:{DATASETS[0].recorded.slice(0, 3).map((x) => <Link key={x.id} className="inline-flex min-h-11 items-center underline underline-offset-2" href={`/app/ask/?q=${encodeURIComponent(x.question)}`}>{x.question}</Link>)}</p>
         </Card>
         {doneN < steps.length && (
           <Card data-testid="checklist">

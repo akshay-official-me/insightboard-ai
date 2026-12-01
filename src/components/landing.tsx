@@ -63,7 +63,7 @@ export function Landing() {
         </section>
         <section className="my-10 rounded-lg border-2 border-foreground/80 bg-card p-8 text-center"><h2 className="font-display text-3xl font-semibold tracking-tight">See it with a sample company’s numbers</h2><p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">One click signs you in to a sample workspace with seeded history, a team, alerts and dashboards. No account, no card.</p><div className="mt-5 flex justify-center"><DemoButton /></div></section>
       </main>
-      <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">Built by Akshay Kumar — available for freelance AI &amp; full-stack projects. Open-source (MIT) portfolio demo. All data shown is sample data. <a className="underline" href="https://github.com/akshay-official-me/insightboard-ai" target="_blank" rel="noopener noreferrer">Source on GitHub</a></footer>
+      <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">Built by Akshay Kumar — available for freelance AI &amp; full-stack projects. Open-source (MIT) portfolio demo. All data shown is sample data. <a className="inline-flex min-h-11 min-w-11 items-center underline" href="https://github.com/akshay-official-me/insightboard-ai" target="_blank" rel="noopener noreferrer">Source on GitHub</a></footer>
     </>
   );
 }
