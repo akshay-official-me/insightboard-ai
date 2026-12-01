@@ -8,8 +8,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 const SITE = "https://insightboard-ai.pages.dev";
-const TITLE = "InsightBoard AI: ask your data in plain English";
-const DESC = "Upload a CSV and ask questions in plain English. InsightBoard AI writes safe SQL, runs it in your browser with DuckDB-WASM and shows a chart and table. Your data never leaves the browser.";
+const TITLE = "InsightBoard AI: AI data analyst that answers questions in plain English";
+const DESC = "Skip the wait for a report. An AI data analyst turns plain-English questions into guarded SQL, charts and tables, running in your browser so your data stays private. Built demo by Akshay Kumar, AI engineer.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

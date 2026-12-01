@@ -1,6 +1,6 @@
 # InsightBoard AI
 
-**Ask a CSV questions in plain English and get safe SQL, a chart and a table, all running in your browser.**
+**An AI data analyst that removes the wait for reports: ask a CSV questions in plain English and get guarded SQL, a chart and a table, all running privately in your browser.** A built portfolio demo of natural-language analytics by Akshay Kumar (AI engineer).
 
 ![InsightBoard AI answering "Which region earns the most revenue?" with a bar chart, table and the SQL](docs/screenshot.png)
 
