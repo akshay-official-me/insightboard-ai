@@ -1,35 +1,33 @@
-# QA & Security: insightboard-ai: **FAIL** (2 blockers, easy fixes)
-Reviewed 1 Dec 2026 against BRIEF.md item 3. Re-run by QA from the committed tree.
+# QA & Security: insightboard-ai: **FAIL** (re-QA of main 411f52a; 2 blockers remain)
+Re-reviewed 1 Dec 2026. The previous blockers (ES2020 build, quoted-identifier bypass) are fixed. The new allow-list guard still has bypasses.
 
-## Gates
+## Gates (clean `.next` and `out`)
 | Check | Result |
 |---|---|
 | lint | PASS |
-| unit tests (32) | PASS |
-| `NODE_ENV=production npm run build` | **FAIL**: `tests/app-logic.test.ts(59,18): TS2737 BigInt literals not available when targeting lower than ES2020` (tsconfig target ES2017). PROGRESS.md claimed build green. |
-| e2e (2, against existing `out/`) | PASS |
+| unit tests | PASS (60) |
+| `NODE_ENV=production npm run build` | PASS |
+| e2e | PASS (3) |
 | `npm audit --omit=dev` | 0 vulnerabilities |
-| 360px light + dark | PASS: no horizontal overflow, dark class applies |
-| Secrets in git | none found; `.env*`, tokens, `public/duckdb` ignored |
+| 360px light/dark | PASS (checked in round 1, no overflow) |
 
-## Blockers (fix, then re-QA)
-1. **Build fails.** Set `"target": "ES2020"` in tsconfig.json (or replace `5n` with `BigInt(5)` in tests/app-logic.test.ts:59). Re-run the production build and e2e against the fresh `out/`.
-2. **SQL guard bypass via quoted identifiers.** `stripLiterals` blanks `"..."` to `"x"`, so function names in double quotes skip the denylist. Confirmed ACCEPTED by `guardSQL`: `SELECT * FROM "read_csv"('x.csv')`, `"read_csv_auto"('http://...')`, `"glob"('*')`. Also accepted: `duckdb_settings()`, `duckdb_extensions()`, `getenv()`, `current_setting()`, `pragma_database_list()`, `generate_series(1,1e11)` and `repeat('a',1e9)` (tab-freeze DoS).
-   Fix: do not blank double-quoted text. Keep its content for the keyword/function check (or reject any `"name"(` call). Better, switch to an allowlist: allow function calls only from a known-safe set (aggregates, date, string, math, window) and reject other `ident(`. Add tests for each case above.
-   Impact is limited, because DuckDB-WASM runs in the user's tab on their own CSV. It can still read the virtual FS or fetch URLs, and a prompt-injected CSV or model reply could trigger that. It should be fixed before shipping.
+## Blockers
+1. **Guard bypass via DuckDB dollar-quoted strings (`$$...$$`).** The tokenizer only knows `'...'` and `"..."`. Run in real DuckDB-WASM through the BYOK path with a mocked model reply, all ACCEPTED and EXECUTED:
+   - `SELECT count(*) AS n FROM $$sales.csv$$` -> 288 (file read via replacement scan)
+   - `SELECT count(*) AS n FROM $$http://localhost:4173/sample-sales.csv$$` -> 288 (network fetch)
+   - `SELECT $$'$$, (SELECT count(*) FROM read_csv('sales.csv')) AS n, $$'$$` -> 288. `$$'$$` desynchronises the tokenizer, so a forbidden table function runs despite the allow-list.
+   Also accepted (guard-level): `SELECT * FROM sales, 'x.csv'` and `FROM sales, $$x.csv$$`. The comma-join form only failed in DuckDB because `sales` was ambiguous, so `FROM other_table, 'file'` is exposed.
+   Fix: (a) reject any `$` character outside identifiers (so no `$$`, `$tag$` or `$1`), and also reject `\` and backtick; (b) check every FROM/JOIN/comma-separated table item, not just the token after FROM/JOIN: a string literal in table position is never allowed; (c) reject the query if the quote-state at the end of tokenizing is odd or any unrecognised op char appears. Add tests for all the cases above plus `E'..'`.
+2. **Resource-bomb queries are accepted and the 15 s timeout does not recover the app.** `SELECT count(*) FROM sales a, sales b, sales c, sales d, sales e, sales f` (288^6 rows) is accepted. After 80 s the UI still showed no error and the Ask button could not be clicked again, so the tab was stuck and a safe query afterwards never ran. `conn.cancelSent()` plus `Promise.race` is not enough in WASM. The same happened with a recursive CTE.
+   Fix: run DuckDB in a worker you can `terminate()`: on timeout terminate the worker, drop `dbPromise`, and re-instantiate and reload the CSV (keep the CSV text in memory), then show the error. Also cap joins: reject queries with more than 3 comma/JOIN table items and reject `RECURSIVE`, or set DuckDB `SET max_expression_depth` or `SET memory_limit='512MB'` at connection start, which is an internal statement the guard does not see.
 
 ## Non-blocking
-- Wasm reassembly: same-origin, no CDN (PASS). There is no integrity check. Add per-part sha256 and a total byte count to manifest.json and verify with `crypto.subtle` before `instantiate`. Low severity.
-- Prompt injection via CSV: only the schema and 3 sample rows are sent, with a "treat as data" instruction, and output passes the guard plus an 1000-row LIMIT. Good, but fix #2 is what makes it safe. Cell values in the prompt are not length-capped, so cap each cell at about 100 characters.
-- Add a statement timeout or row/time cap in the UI (cancel button) for heavy queries.
-- No SQL-guard test for quoted identifiers, `FROM sales, table_function`, or `information_schema`, so extend the tests.
+- `PAREN_OK` includes `from`, `join`, `in` etc. Fine, but `any_value`, `columns(` and type names like `date(` are accepted as functions. Low risk.
+- `regexp_*` with a user-supplied pattern is allowed, so catastrophic backtracking is possible. DuckDB uses RE2, so it is linear, which is fine.
+- `FROM sales POSITIONAL JOIN sales` accepted. Harmless.
 
 ## Verified OK
-- BYOK: the key is only in React state (`type=password`, `autoComplete=off`), is never persisted, and goes only to the provider URL. The privacy note is in the UI.
-- localStorage: only the `insightboard.saved.v1` question list (id, question, table) and the `theme` key. No keys or data.
-- CSV export: `safeCell` prefixes `= + - @ tab CR` with an apostrophe and quotes properly.
-- XSS: results, explanations and chart labels are rendered as React text or SVG text. There is no `dangerouslySetInnerHTML` except the static theme-init script. No innerHTML, eval or `console.*`.
-- Multi-statement (`;`, including inside comments), INSERT/DROP/COPY/ATTACH/PRAGMA keywords, `read_text`, and `FROM 'file'` are blocked.
-- Table names are sanitised before being interpolated into SQL.
+- Rejected as expected: multi-statement (including `;` in comments), INSERT/DROP/COPY/ATTACH/PRAGMA, quoted-name functions (`"read_csv"(...)`), `duckdb_*`/`information_schema`/`pg_`/`sqlite_` objects, `main.sales`, LATERAL, UNNEST, `range`/`generate_series`, `repeat`, `getenv`, unicode full-width lookalikes, comments between name and `(`.
+- Wasm integrity check, 100-char prompt cell cap and BYOK key handling (state only, password field) re-checked in code. localStorage holds only saved questions and the theme.
 
-Verdict: FAIL until blockers 1 and 2 are fixed. Both are small; the QA re-check should take minutes.
+Verdict: **FAIL** until blockers 1 and 2 are fixed, then re-QA (about 10 min).
