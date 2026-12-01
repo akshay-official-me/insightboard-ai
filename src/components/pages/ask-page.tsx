@@ -33,6 +33,7 @@ export function AskPage() {
   const [run, setRun] = useState<Run | null>(null);
   const [chartType, setChartType] = useState<ChartSpec["type"] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const [err, setErr] = useState("");
   const [follow, setFollow] = useState("");
   const [insight, setInsight] = useState<string[] | null>(null);
@@ -126,7 +127,7 @@ export function AskPage() {
     setInsight(explainResult(run.result.columns, run.result.rows));
     if (withAI && ai.config) { setAiInsight("Asking your AI provider…"); try { setAiInsight(await explainWithAI(ai.config, run.question, run.result.columns, run.result.rows)); } catch (e) { setAiInsight(`AI explanation failed: ${(e as Error).message}`); } }
   };
-  const pin = () => { if (!run || !shownSpec) return; w.pin(dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }); w.toast("Pinned to Dashboards."); };
+  const pin = () => { if (!run || !shownSpec) return; w.pin(dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }); w.toast("Pinned to Dashboards."); setNote("Pinned to Dashboards."); };
 
   return (
     <>
@@ -214,10 +215,11 @@ export function AskPage() {
               <div className="mt-3 rounded-lg border border-border p-3 text-sm" data-testid="insight"><p className="font-medium">What this result says</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">{insight.map((t, i) => <li key={i}>{t}</li>)}</ul>
                 {aiInsight && <p className="mt-2 border-t border-border pt-2"><span className="font-medium">AI explanation: </span>{aiInsight}</p>}</div>)}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm font-medium text-primary" data-testid="action-note">{note}</p>
+            <div className="mt-1 flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => { setEditSql(run.sql); setEditing(true); }}><Glyph name="edit" size={16} />Edit SQL</Button>
               <Button variant="outline" disabled={busy || run.source === "sql"} onClick={() => void ask(run.question, run.source === "ai" ? { question: run.question, sql: run.sql } : undefined)}><Glyph name="refresh" size={16} />Retry</Button>
-              <Button variant="outline" onClick={() => schema && w.saveQuestion(run.question, schema.table)} disabled={run.source === "sql"}><Glyph name="star" size={16} />Save</Button>
+              <Button variant="outline" onClick={() => { if (schema) { w.saveQuestion(run.question, schema.table); setNote("Saved to Library."); } }} disabled={run.source === "sql"}><Glyph name="star" size={16} />Save</Button>
               <Button variant="outline" onClick={() => void explain(false)}>Explain result</Button>
               {ai.config && <Button variant="outline" onClick={() => void explain(true)}>Explain with AI</Button>}
               <Button variant="outline" onClick={pin} disabled={!shownSpec}><Glyph name="boards" size={16} />Pin</Button>

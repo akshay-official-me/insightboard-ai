@@ -30,7 +30,7 @@ export function TeamPage() {
       <PageHeader title="Team" lede="Members of the sample workspace and what each role can do. Roles are mock: they are not enforced by a server in this demo." actions={canEdit ? <Button onClick={() => setOpen(true)}><Glyph name="plus" size={16} />Invite member</Button> : undefined} />
       <div className="space-y-6">
         <Card><h2 className="sr-only">Members</h2>
-          <div tabIndex={0} role="region" aria-label="Members" className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm" data-testid="members"><caption className="sr-only">Workspace members</caption>
+          <div tabIndex={0} role="region" aria-label="Members" className="relative overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm" data-testid="members"><caption className="sr-only">Workspace members</caption>
             <thead><tr className="text-xs text-muted-foreground"><th scope="col" className="py-2 pr-3 font-medium">Member</th><th scope="col" className="pr-3 font-medium">Role</th><th scope="col" className="pr-3 font-medium">Last seen</th><th scope="col" className="font-medium"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{w.members.map((m) => (
               <tr key={m.id} className="border-t border-border"><td className="py-2 pr-3"><span className="block font-medium">{m.name}{m.email === w.session?.email && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</span><span className="text-xs text-muted-foreground">{m.email}</span></td>

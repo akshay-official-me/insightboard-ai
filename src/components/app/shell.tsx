@@ -92,7 +92,7 @@ function Onboarding() {
   const [step, setStep] = useState(0);
   const [pick, setPick] = useState("sales");
   const [goal, setGoal] = useState("Understand revenue");
-  const open = w.ready && !w.onboarded;
+  const open = w.ready && !w.onboarded && !(typeof window !== "undefined" && /[?&](q|sql)=/.test(window.location.search));
   const finish = (go: string) => { w.setOnboarded(true); w.log("settings", "Finished workspace setup", { detail: goal }); r.push(go); };
   const goals = ["Understand revenue", "Track churn and MRR", "Judge marketing spend", "Just look around"];
   const q = DATASETS.find((d) => d.id === pick)?.recorded[0]?.question ?? "";
@@ -176,7 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button aria-label="Sign out" onClick={() => { w.signOut(); r.push("/"); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-muted"><Glyph name="out" /></button>
           </div>
         </header>
-        <main id="main" className="app-main mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
+        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
         <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />
