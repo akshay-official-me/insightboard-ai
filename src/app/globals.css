@@ -100,3 +100,12 @@ button:active:not(:disabled) { transform: translateY(1px); }
   main { padding: 0 !important; max-width: none !important; }
   svg text { font-size: 13px; }
 }
+
+/* App shell */
+.skeleton { background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklab, var(--muted) 60%, var(--card)) 50%, var(--muted) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.caret::after { content: ""; display: inline-block; width: 0.5ch; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: var(--signal); animation: blink 0.9s steps(2) infinite; }
+@keyframes slidein { from { transform: translateX(-100%); } to { transform: none; } }
+.slide-in { animation: slidein 200ms cubic-bezier(.2,.7,.2,1) both; }
+.nav-link[aria-current="page"] { background: var(--muted); box-shadow: inset 3px 0 0 var(--signal); font-weight: 600; }
+@media print { .app-chrome { display: none !important; } .app-main { padding: 0 !important; } }

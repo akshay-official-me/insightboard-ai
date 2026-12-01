@@ -75,7 +75,7 @@ export function Dashboard({ title, kpis, charts, version }: { title: string; kpi
   );
 }
 
-export function PinnedBoard({ pins, version, onRemove }: { pins: { id: string; title: string; sql: string; type: ChartSpec["type"] }[]; version: string; onRemove: (id: string) => void }) {
+export function PinnedBoard({ pins, version, onRemove }: { pins: { id: string; title: string; sql: string; type: ChartSpec["type"] }[]; version: string; onRemove?: (id: string) => void }) {
   const [rows, setRows] = useState<Loaded<(typeof pins)[number]>[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -88,7 +88,7 @@ export function PinnedBoard({ pins, version, onRemove }: { pins: { id: string; t
     <div className={`grid gap-4 md:grid-cols-2 ${rows.length > 4 ? "print:grid-cols-3" : "print:grid-cols-2"}`} data-testid="pinned-board">
       {rows.map(({ item, res, err }) => err || !res
         ? <p key={item.id} role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm">“{item.title}” was blocked or failed: {err}</p>
-        : <MiniChart key={item.id} title={item.title} res={res} type={item.type} onRemove={() => onRemove(item.id)} />)}
+        : <MiniChart key={item.id} title={item.title} res={res} type={item.type} onRemove={onRemove ? () => onRemove(item.id) : undefined} />)}
     </div>
   );
 }

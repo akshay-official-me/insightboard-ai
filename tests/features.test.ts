@@ -40,8 +40,8 @@ describe("history", () => {
   it("dedupes, orders newest first and caps at 20", () => {
     let l = addHistory([], "a", "question", "t", 1); l = addHistory(l, "b", "sql", "t", 2); l = addHistory(l, "a", "question", "t", 3);
     expect(l.map((x) => x.text)).toEqual(["a", "b"]);
-    for (let i = 0; i < 30; i++) l = addHistory(l, `q${i}`, "question", "t", 10 + i);
-    expect(l).toHaveLength(20);
+    for (let i = 0; i < 130; i++) l = addHistory(l, `q${i}`, "question", "t", 10 + i);
+    expect(l).toHaveLength(100);
   });
   it("survives corrupt storage", () => expect(loadHistory({ getItem: () => "{oops", setItem() {} })).toEqual([]));
 });

@@ -1,3 +1,4 @@
+import { DemoButton } from "@/components/demo-button";
 import { IconLock, IconSpark, IconUpload } from "@/components/kit/icons";
 
 const BARS = [34, 46, 41, 58, 52, 74, 66, 92];
@@ -34,13 +35,14 @@ export function Hero() {
       <div className="graph-paper pointer-events-none absolute inset-x-0 -top-4 h-72" aria-hidden />
       <div className="relative grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
         <div>
-          <p className="kicker rise">Sample company · Aerolite Office Co. · 2025 orders</p>
+          <p className="kicker rise">Sample workspace · Harbourline Supply Co.</p>
           <h1 id="hero-h" className="rise rise-2 mt-3 font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
             Ask the numbers.<br /><span className="italic text-signal">Get the answer,</span> the chart and the SQL.
           </h1>
           <p className="rise rise-3 mt-4 max-w-xl text-base text-muted-foreground">
             Drop in a CSV or open a sample set, type a question in plain English, and see exactly how the answer was computed. Everything runs in your browser with DuckDB, so there is no report queue and no upload.
           </p>
+          <div className="rise rise-3 mt-6 flex flex-wrap items-center gap-3"><DemoButton /><a href="#features" className="inline-flex min-h-11 items-center rounded-lg border border-foreground/25 bg-card px-4 text-sm font-medium hover:bg-muted">See what is inside</a></div>
         </div>
         <div className="rise rise-3 rounded-lg border border-border bg-card p-3 sm:p-4"><AnswerArt /></div>
       </div>

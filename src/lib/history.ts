@@ -9,6 +9,6 @@ export function addHistory(list: HistoryItem[], text: string, kind: HistoryItem[
   const t = text.trim();
   if (!t) return list;
   const rest = list.filter((h) => !(h.text === t && h.kind === kind && h.table === table));
-  return [{ id: `${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, text: t, kind, table, at: now }, ...rest].slice(0, 20);
+  return [{ id: `${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, text: t, kind, table, at: now }, ...rest].slice(0, 100);
 }
 export function persistHistory(store: Store, list: HistoryItem[]) { try { store.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* quota / private mode */ } }
