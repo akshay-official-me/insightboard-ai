@@ -45,3 +45,18 @@ Extra guard probes on live (mocked model output): 13/13 rejected incl. quoted "r
 axe (a/aa/best-practice): 0 violations light+dark, 360+1280 with a result shown.
 Method: independent run on the LIVE URL, headless Chromium, 1 Dec 2026. Meta: title, description, og:image (https abs), twitter tags present; og.png 200 image/png 1200x630; robots.txt present. Secrets: git grep + live JS bundles: none. README has pitch, screenshot, features, stack, how-it-works, live link, honest limits; BYOK still marked untested with a live key. Untested: BYOK with a real key, WebKit/Safari, screen reader.
 No failures.
+
+## Live QA, feature batch (1b0d9e0) 2026-12-01: PASS (security + function); 5 non-blocking defects
+Target https://insightboard-ai.pages.dev, headless Chromium, independent scripts (not the repo's).
+- Repo e2e run against live: 11/11 pass (gallery, chart switcher/PNG/explain, SQL editor, 2-CSV join + profile + auto dashboard, pin/history/share link, tampered link, saved questions, BYOK guard, runaway-query recovery, dollar quoting). scripts/axe-check.mjs on live: 0 violations at 360/1280 light/dark.
+- SQL editor: 70 bypass/DDL/DML/file/URL/system-table/Unicode/comment/stacked-statement payloads: 69 rejected; only `SELECT * FROM sales TABLESAMPLE 10` runs (harmless, read-only). No external requests, no page errors.
+- Tampered share link (#b=): 14 forbidden-SQL pins (read_csv quoted/unquoted, file/URL as table, DROP, CREATE, COPY, ATTACH, INSTALL, glob, generate_series, $$, getenv, duckdb_settings) all blocked with an alert, no chart. XSS in title/dataset name: no execution. Bad base64/JSON, __proto__, unknown dataset, 500 pins (capped at 12), 100 KB SQL: handled, no crash.
+- Uploads: empty, header-only, 1500 columns, odd/duplicate/SQL-keyword/HTML headers (renamed a_1, column2; HTML shown as text, no XSS), ragged rows, BOM, 300k rows (loads in ~3 s), binary file (clear error), `sales (1).csv` -> sales_1, weird names sanitised. CSV export neutralises formula cells (= + - @ and tab) with a leading '.
+- Demo/no-key: unrecorded free text gets an honest message, no result; dataset switching works; keyboard: 58 tab stops all with visible focus, recorded question runs with Enter; no overflow at 360px.
+Defects (none blocks release):
+1. [Low] 5000-char unbroken CSV header makes the table pill overflow: page scrolls horizontally (scrollWidth +34,132 px at 1280). Fix: `break-all`/`max-w-full truncate` on the chip.
+2. [Medium vs brief] Touch targets under 44px at 360px (23): dataset chips 30px, suggested questions 30px, "Show the numbers" 32px, Ask/SQL editor/table chips/✕ 36px, GitHub 36px, mode radios 38px, theme 43x38. Meets WCAG 2.2 AA (24px) but not the 44px goal. Fix: min-h-11 on those.
+3. [Low] The lazy DuckDB load starts only on a LATER interaction if the first click/keypress happens before hydration (12/12 forced-early clicks left "Sample data loads…" until a second interaction). Fix: also start loading on idle or after mount if an interaction already happened.
+4. [Low] "Use my own key" with an empty key and Ask shows "Demo mode only answers the recorded questions…". Fix: show "Enter your API key".
+5. [Low] Uploading `sales.csv` silently replaces the built-in sales table (recorded questions then fail); empty file and a .txt are accepted as "0 rows" with no warning. Fix: warn/rename on collision with a bundled table; reject 0-row files with a message.
+Untested: BYOK with a live key, WebKit/Safari, Excel (dropped), screen reader.
