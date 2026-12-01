@@ -3,9 +3,9 @@ import type { ChartSpec } from "@/lib/chart";
 import { chartPoints } from "@/lib/chart";
 
 /** Dependency-free SVG chart (bar or line). The data table beside it carries the exact numbers. */
-export function ResultChart({ spec, rows, xLabel, yLabel }: { spec: ChartSpec; rows: unknown[][]; xLabel: string; yLabel: string }) {
+export function ResultChart({ spec, rows, xLabel, yLabel, compact = false }: { spec: ChartSpec; rows: unknown[][]; xLabel: string; yLabel: string; compact?: boolean }) {
   const pts = chartPoints(spec, rows);
-  const W = 640, H = 260, L = 56, B = 56, T = 12, R = 12;
+  const W = 640, H = compact ? 300 : 260, L = compact ? 70 : 56, B = compact ? 66 : 56, T = 12, R = 12, fs = compact ? 17 : 11;
   const max = Math.max(...pts.map((p) => p.value), 0) || 1;
   const min = Math.min(...pts.map((p) => p.value), 0);
   const span = max - min || 1;
@@ -17,16 +17,17 @@ export function ResultChart({ spec, rows, xLabel, yLabel }: { spec: ChartSpec; r
   const showEvery = Math.ceil(pts.length / 10);
   return (
     <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full text-muted-foreground">
-      {[0, 0.5, 1].map((t) => { const v = min + span * t; return (<g key={t}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" opacity={0.2} /><text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="currentColor">{fmt(v)}</text></g>); })}
-      {spec.type === "area" && pts.length > 0 && <polygon className="fill-primary" opacity={0.18} points={`${L + step / 2},${y(0)} ${pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} ${L + (pts.length - 1) * step + step / 2},${y(0)}`} />}
+      {[0, 0.5, 1].map((t) => { const v = min + span * t; return (<g key={t}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" /><text x={L - 6} y={y(v) + fs / 3} textAnchor="end" fontSize={fs} fill="currentColor" fontFamily="var(--f-code), monospace">{fmt(v)}</text></g>); })}
+      <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="currentColor" opacity={0.6} />
+      {spec.type === "area" && pts.length > 0 && <polygon className="fill-primary" opacity={0.14} points={`${L + step / 2},${y(0)} ${pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} ${L + (pts.length - 1) * step + step / 2},${y(0)}`} />}
       {spec.type === "bar" ? pts.map((p, i) => (
-        <rect key={i} x={L + i * step + step * 0.15} width={step * 0.7} y={Math.min(y(p.value), y(0))} height={Math.abs(y(p.value) - y(0))} rx={3} className="fill-primary" />
+        <rect key={i} x={L + i * step + step * 0.15} width={step * 0.7} y={Math.min(y(p.value), y(0))} height={Math.abs(y(p.value) - y(0))} rx={1.5} className={p.value === max ? "fill-signal" : "fill-primary"} />
       )) : (
-        <polyline fill="none" strokeWidth={2.5} className="stroke-primary" points={pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} />
+        <polyline fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-primary" points={pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} />
       )}
-      {spec.type !== "bar" && pts.length <= 40 && pts.map((p, i) => <circle key={i} cx={L + i * step + step / 2} cy={y(p.value)} r={3} className="fill-primary" />)}
+      {spec.type !== "bar" && pts.length <= 40 && pts.map((p, i) => <circle key={i} cx={L + i * step + step / 2} cy={y(p.value)} r={3} className={p.value === max ? "fill-signal" : "fill-primary"} />)}
       {pts.map((p, i) => i % showEvery === 0 && (
-        <text key={i} fontSize="11" fill="currentColor" textAnchor="end" transform={`translate(${L + i * step + step / 2},${H - B + 14}) rotate(-35)`}>{p.label.length > 14 ? p.label.slice(0, 13) + "…" : p.label}</text>
+        <text key={i} fontSize={fs} fill="currentColor" textAnchor="end" transform={`translate(${L + i * step + step / 2},${H - B + fs + 3}) rotate(-35)`}>{p.label.length > 14 ? p.label.slice(0, 13) + "…" : p.label}</text>
       ))}
     </svg>
   );

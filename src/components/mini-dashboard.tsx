@@ -26,13 +26,13 @@ async function runAll<T extends { sql: string }>(items: T[]): Promise<Loaded<T>[
 export function MiniChart({ title, res, type, onRemove }: { title: string; res: QueryResult; type: ChartSpec["type"]; onRemove?: () => void }) {
   const y = res.columns.findIndex((_, i) => i > 0 && typeof res.rows[0]?.[i] === "number");
   return (
-    <figure className="min-w-0 break-inside-avoid rounded-lg border border-border p-3">
+    <figure className="min-w-0 break-inside-avoid rounded-lg border border-border bg-background/40 p-3">
       <figcaption className="flex items-start justify-between gap-2 text-sm font-medium"><span className="[overflow-wrap:anywhere]">{title}</span>
         {onRemove && <button className="print:hidden min-h-11 min-w-11 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove from dashboard: ${title}`} onClick={onRemove}>Remove</button>}
       </figcaption>
       {y < 0 || res.rows.length < 1 ? <p className="mt-2 text-sm text-muted-foreground">Nothing to chart for this query.</p> : (
         <>
-          <ResultChart spec={{ type, x: 0, y }} rows={res.rows} xLabel={res.columns[0]} yLabel={res.columns[y]} />
+          <ResultChart compact spec={{ type, x: 0, y }} rows={res.rows} xLabel={res.columns[0]} yLabel={res.columns[y]} />
           <details className="mt-1 print:hidden"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
             <div tabIndex={0} role="region" aria-label={`${title} data`} className="max-h-48 overflow-auto"><table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption>
               <thead><tr>{res.columns.map((c) => <th key={c} scope="col" className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
@@ -60,9 +60,9 @@ export function Dashboard({ title, kpis, charts, version }: { title: string; kpi
         <>
           <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {state.k.map(({ item, res, err }) => (
-              <div key={item.label} className="min-w-0 rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{item.label}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</dd>
+              <div key={item.label} className="min-w-0 rounded-lg border border-border border-l-2 border-l-signal bg-background/40 p-3">
+                <dt className="kicker [overflow-wrap:anywhere]">{item.label}</dt>
+                <dd className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</dd>
               </div>
             ))}
           </dl>

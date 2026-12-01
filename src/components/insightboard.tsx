@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Badge } from "@/components/kit/ui";
+import { EmptyArt, IconClose, IconUpload } from "@/components/kit/icons";
 import { AIModePanel } from "@/components/kit/ai-mode-panel";
 import { ResultChart, downloadChartPNG } from "@/components/result-chart";
 import { Dashboard, PinnedBoard } from "@/components/mini-dashboard";
@@ -212,13 +213,13 @@ export function InsightBoard() {
         <Card className="print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">1. Your data</h2>
+              <h2 className="text-xl font-semibold"><span className="mr-2 font-mono text-sm font-medium text-signal">01</span>Your data</h2>
               <p className="text-sm text-muted-foreground" aria-live="polite">
                 {status || (schema ? `${schema.table}: ${schema.rowCount.toLocaleString("en")} rows, ${schema.columns.length} columns${dataset ? ` (${dataset.label} sample)` : ""}` : "Sample data loads (in your browser) when you start using the page.")}
               </p>
             </div>
-            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-primary">
-              Upload CSV files
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-foreground/25 bg-card px-4 py-2 text-sm font-medium hover:border-foreground/60 hover:bg-muted focus-within:ring-2 focus-within:ring-primary">
+              <IconUpload />Upload CSV files
               <input type="file" multiple accept=".csv,text/csv" className="sr-only" aria-label="Upload CSV file" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
             </label>
           </div>
@@ -234,7 +235,7 @@ export function InsightBoard() {
               {schemas.map((s) => (
                 <li key={s.table} className="flex items-center overflow-hidden rounded-lg border border-border text-xs">
                   <button className={`min-h-11 px-3 ${s.table === schema?.table ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={s.table === schema?.table} onClick={() => { setActive(s.table); setRun(null); }}>{s.table} · {s.rowCount.toLocaleString("en")} rows</button>
-                  <button className="min-h-11 border-l border-border min-w-11 px-2.5 text-muted-foreground hover:text-foreground" aria-label={`Remove table ${s.table}`} onClick={() => void removeTable(s.table)}>✕</button>
+                  <button className="min-h-11 border-l border-border min-w-11 px-2.5 text-muted-foreground hover:text-foreground" aria-label={`Remove table ${s.table}`} onClick={() => void removeTable(s.table)}><IconClose className="mx-auto" width={14} height={14} /></button>
                 </li>
               ))}
             </ul>
@@ -250,7 +251,7 @@ export function InsightBoard() {
 
         <Card className="print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">2. Ask a question</h2>
+            <h2 className="text-xl font-semibold"><span className="mr-2 font-mono text-sm font-medium text-signal">02</span>Ask a question</h2>
             <div role="group" aria-label="Mode" className="flex overflow-hidden rounded-lg border border-border text-sm">
               <button className={`min-h-11 px-3 ${mode === "ask" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>Ask in English</button>
               <button className={`min-h-11 border-l border-border px-3 ${mode === "sql" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "sql"} onClick={() => setMode("sql")}>SQL editor</button>
@@ -349,7 +350,7 @@ export function InsightBoard() {
               {board.pins.length > 0 && boardDs && <Button variant="outline" onClick={() => void share()}>Copy share link</Button>}
             </div>
           </div>
-          {board.pins.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Pin any result chart to build your own dashboard. Pins are stored in this browser (SQL only, never data).</p>
+          {board.pins.length === 0 ? <div className="mt-3 flex flex-col items-center gap-3 rounded-lg border border-dashed border-foreground/30 px-4 py-6 text-center sm:flex-row sm:text-left"><EmptyArt className="w-40 shrink-0" /><div><p className="font-display text-base font-semibold">Nothing pinned yet</p><p className="mt-1 text-sm text-muted-foreground">Ask a question, then choose “Pin to my dashboard”. Your board can be printed as a one-page report. Pins are stored in this browser (SQL only, never data).</p></div></div>
             : boardReady ? <div className="mt-3"><PinnedBoard pins={board.pins} version={version} onRemove={(id) => updateBoard(removePin(board, id))} /></div>
             : <p className="mt-2 text-sm text-muted-foreground">{board.pins.length} pinned chart{board.pins.length === 1 ? "" : "s"} for {boardDs ? boardDs.label : board.dataset.replace("custom:", "your table ")}. {boardDs ? <Button variant="outline" className="ml-1 !px-3 !py-1 text-xs" onClick={() => void loadDataset(boardDs)}>Load {boardDs.label}</Button> : "Upload that CSV again to view them."}</p>}
           {shareUrl && <div className="mt-3"><label className="text-xs text-muted-foreground" htmlFor="share">Anyone opening this link sees these charts on the same sample data. It holds only titles and SQL, no data.</label><input id="share" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs" /></div>}
