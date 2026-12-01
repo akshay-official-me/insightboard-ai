@@ -36,7 +36,16 @@ flowchart LR
   R --> X[Formula-safe CSV export]
 ```
 
+## What changed in this release
+- **Cancel:** a Cancel button replaces Ask / Run SQL while a query runs. It terminates the DuckDB worker (WASM cannot interrupt a query) and rebuilds it from the CSV text kept in memory, the same recovery path as the 15 s timeout. A cancelled question never shows a late answer.
+- **What changed, and why:** when a dataset loads, cards compare the latest month with the month before for each measure and name the segment (a text column with 2 to 12 values) that moved the total most. Plain arithmetic in DuckDB plus fixed sentence templates, labelled "Computed from your data, not AI-written", so it is the same in demo mode. It is attribution, not proof of cause. Needs a date column and two months of data; otherwise the card says so.
+- **Printable report:** "Print report" on My dashboard prints only the pinned charts (A4, light colours, up to 4 charts in 2 columns, 5 or more in 3 columns) with a title and date. Designed for one page up to about 6 charts; more charts flow onto a second page.
+- **Long headers:** a 5,000-character CSV header no longer scrolls the page sideways (names are clipped in chips, wrapped in tiles).
+- **Engine lock-down:** after the CSVs load, DuckDB runs with `enable_external_access=false` (no file access at all, as a second layer behind the SQL guard). DuckDB cannot undo it, so loading another CSV rebuilds the engine with all tables and locks it again (about a second; larger files take longer).
+
 ## Honest limits
+- Cancel and timeout both restart the engine: any queries running at that moment stop too.
+- "What changed" compares calendar months only, and the latest month may be partial.
 - **BYOK path untested with a live key.** The own-key mode is covered by mocked-provider tests only; it has not been run against a real provider key.
 - Free-text questions need your own API key; demo mode only answers the recorded ones.
 - Text-to-SQL can be wrong. Always check the SQL shown under "Show the SQL".
