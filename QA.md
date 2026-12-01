@@ -1,33 +1,28 @@
-# QA & Security: insightboard-ai: **FAIL** (re-QA of main 411f52a; 2 blockers remain)
-Re-reviewed 1 Dec 2026. The previous blockers (ES2020 build, quoted-identifier bypass) are fixed. The new allow-list guard still has bypasses.
+# QA & Security: insightboard-ai: **PASS** (round 3, main 1ac5aae; no blockers, 4 non-blocking fixes)
+History: round 1 FAIL (build, quoted-identifier bypass), round 2 FAIL (`$$` bypass, timeout never recovered). Both rounds' blockers are now fixed and verified. Re-reviewed 1 Dec 2026.
 
 ## Gates (clean `.next` and `out`)
-| Check | Result |
-|---|---|
-| lint | PASS |
-| unit tests | PASS (60) |
-| `NODE_ENV=production npm run build` | PASS |
-| e2e | PASS (3) |
-| `npm audit --omit=dev` | 0 vulnerabilities |
-| 360px light/dark | PASS (checked in round 1, no overflow) |
+lint PASS | unit tests PASS (83) | `NODE_ENV=production npm run build` PASS | e2e PASS (5, incl. timeout recovery and `$$` rejection) | `npm audit --omit=dev` 0 vulnerabilities.
 
-## Blockers
-1. **Guard bypass via DuckDB dollar-quoted strings (`$$...$$`).** The tokenizer only knows `'...'` and `"..."`. Run in real DuckDB-WASM through the BYOK path with a mocked model reply, all ACCEPTED and EXECUTED:
-   - `SELECT count(*) AS n FROM $$sales.csv$$` -> 288 (file read via replacement scan)
-   - `SELECT count(*) AS n FROM $$http://localhost:4173/sample-sales.csv$$` -> 288 (network fetch)
-   - `SELECT $$'$$, (SELECT count(*) FROM read_csv('sales.csv')) AS n, $$'$$` -> 288. `$$'$$` desynchronises the tokenizer, so a forbidden table function runs despite the allow-list.
-   Also accepted (guard-level): `SELECT * FROM sales, 'x.csv'` and `FROM sales, $$x.csv$$`. The comma-join form only failed in DuckDB because `sales` was ambiguous, so `FROM other_table, 'file'` is exposed.
-   Fix: (a) reject any `$` character outside identifiers (so no `$$`, `$tag$` or `$1`), and also reject `\` and backtick; (b) check every FROM/JOIN/comma-separated table item, not just the token after FROM/JOIN: a string literal in table position is never allowed; (c) reject the query if the quote-state at the end of tokenizing is odd or any unrecognised op char appears. Add tests for all the cases above plus `E'..'`.
-2. **Resource-bomb queries are accepted and the 15 s timeout does not recover the app.** `SELECT count(*) FROM sales a, sales b, sales c, sales d, sales e, sales f` (288^6 rows) is accepted. After 80 s the UI still showed no error and the Ask button could not be clicked again, so the tab was stuck and a safe query afterwards never ran. `conn.cancelSent()` plus `Promise.race` is not enough in WASM. The same happened with a recursive CTE.
-   Fix: run DuckDB in a worker you can `terminate()`: on timeout terminate the worker, drop `dbPromise`, and re-instantiate and reload the CSV (keep the CSV text in memory), then show the error. Also cap joins: reject queries with more than 3 comma/JOIN table items and reject `RECURSIVE`, or set DuckDB `SET max_expression_depth` or `SET memory_limit='512MB'` at connection start, which is an internal statement the guard does not see.
+## Guard attack results (40 more forms against `guardSQL(sql,["sales"])`, bypass candidates run in real DuckDB-WASM)
+Rejected: `U&'..'`, `FROM (FROM 'f')`, `FROM "sales.csv"`, `sales.csv`, `$`/backslash/backtick, full-width unicode lookalikes, strings in FROM/JOIN/comma/NATURAL/UNION positions (incl. newline/tab separated), LATERAL, UNNEST, `list_transform`, `glob`, alias-as-function tricks, CTE shadowing a system table (`WITH duckdb_tables AS ...`, `WITH sales AS (SELECT * FROM duckdb_tables)`), >4 table items. No file read, URL fetch or table function got through.
+Accepted but harmless: `FROM sales AS read_csv` (alias only), TABLESAMPLE, ASOF JOIN, `COLUMNS(lambda ...)`, `OFFSET`, huge `LIMIT` (the wrapper caps rows at 1000).
 
-## Non-blocking
-- `PAREN_OK` includes `from`, `join`, `in` etc. Fine, but `any_value`, `columns(` and type names like `date(` are accepted as functions. Low risk.
-- `regexp_*` with a user-supplied pattern is allowed, so catastrophic backtracking is possible. DuckDB uses RE2, so it is linear, which is fine.
-- `FROM sales POSITIONAL JOIN sales` accepted. Harmless.
+## Resource bombs (real DuckDB-WASM, BYOK path with mocked model reply)
+- `count(*)` over a 4-way cross join: optimised, returns in 3 s. App fine.
+- `string_agg(a.region||b.region, ',')` over a 3-way cross join (24M strings): **the browser tab crashes (out of memory) after about 13 s, before the 15 s timeout**. Reload fixes it; nothing is persisted but saved questions. The slow-query timeout recovery itself is verified by the e2e test.
 
-## Verified OK
-- Rejected as expected: multi-statement (including `;` in comments), INSERT/DROP/COPY/ATTACH/PRAGMA, quoted-name functions (`"read_csv"(...)`), `duckdb_*`/`information_schema`/`pg_`/`sqlite_` objects, `main.sales`, LATERAL, UNNEST, `range`/`generate_series`, `repeat`, `getenv`, unicode full-width lookalikes, comments between name and `(`.
-- Wasm integrity check, 100-char prompt cell cap and BYOK key handling (state only, password field) re-checked in code. localStorage holds only saved questions and the theme.
+## Judgement on the remaining gaps
+- No `enable_external_access=false`: **acceptable for this demo**. I could not get any file/URL read past the guard, and the engine only sees the user's own CSV in the user's own tab. It is cheap defence in depth, so add it after the CSV is loaded.
+- No memory limit: **acceptable, non-blocking**. The worst case is the user crashing their own tab with a model-written query. `SET memory_limit='1GB'` would turn the crash into a query error.
 
-Verdict: **FAIL** until blockers 1 and 2 are fixed, then re-QA (about 10 min).
+## Non-blocking fixes
+1. After loading the CSV run `SET enable_external_access=false` (and `SET memory_limit='1GB'`) on the connection, then re-run the string_agg case.
+2. Lower `MAX_TABLE_ITEMS` to 3, or reject `string_agg/array_agg/group_concat` when there are 3+ table items.
+3. Add a visible Cancel button (terminate worker) for slow queries.
+4. Add a 360px dark screenshot check to e2e; round 1 verified no overflow, not re-run on this build.
+
+## Verified OK (unchanged)
+BYOK key in React state only (password field, never persisted, sent only to the provider); localStorage holds only saved questions and theme; CSV export formula-safe; no XSS sinks (React text/SVG text); wasm same-origin with SHA-256 part check, no CDN; no secrets in git.
+
+Verdict: **PASS.** Fix the non-blocking items before or after launch; none gates deploy.
