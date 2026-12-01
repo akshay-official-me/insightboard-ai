@@ -2,8 +2,9 @@ import { test, expect } from "@playwright/test";
 
 test("demo question runs real SQL in DuckDB-WASM and shows chart + table; saved question persists", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
+  // No warm-up: the engine loads lazily, so asking straight away must still work.
   await page.getByRole("button", { name: "Which region earns the most revenue?" }).click();
+  await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
   const result = page.getByTestId("result");
   await expect(result.getByRole("img", { name: /bar chart/i })).toBeVisible({ timeout: 30_000 });
   await expect(result.getByRole("row")).toHaveCount(5); // header + 4 regions
@@ -21,6 +22,7 @@ test("BYOK path: guard rejects bypass SQL from the model; a safe query runs in r
     return route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ sql, explanation: "Counts rows per region." }) } }] } });
   });
   await page.goto("/");
+  await page.mouse.click(2, 2); // first interaction starts loading the engine
   await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
   await page.getByRole("radio", { name: /own key/i }).click();
   await page.getByLabel(/api key/i).fill("sk-test-not-real");
@@ -39,6 +41,7 @@ test("a runaway query is stopped after the timeout and the app recovers", async 
   await page.route("https://api.openai.com/**", (route) =>
     route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ sql, explanation: "Heavy join." }) } }] } }));
   await page.goto("/");
+  await page.mouse.click(2, 2); // first interaction starts loading the engine
   await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
   await page.getByRole("radio", { name: /own key/i }).click();
   await page.getByLabel(/api key/i).fill("sk-test-not-real");
@@ -56,6 +59,7 @@ test("dollar-quoted file/URL reads from the model are rejected before reaching D
   await page.route("https://api.openai.com/**", (route) =>
     route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ sql: sqls[0], explanation: "x" }) } }] } }));
   await page.goto("/");
+  await page.mouse.click(2, 2); // first interaction starts loading the engine
   await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
   await page.getByRole("radio", { name: /own key/i }).click();
   await page.getByLabel(/api key/i).fill("sk-test-not-real");

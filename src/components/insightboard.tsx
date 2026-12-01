@@ -30,15 +30,26 @@ export function InsightBoard() {
 
   const ingest = useCallback(async (table: string, text: string, sample: boolean) => {
     setError(""); setRun(null); setStatus("Loading data into DuckDB (in your browser)…");
-    try { setSchema(await loadCSV(table, text)); setIsSample(sample); setStatus(""); }
-    catch (e) { setStatus(""); setError(`Could not read that CSV: ${(e as Error).message}`); }
+    try { const sc = await loadCSV(table, text); setSchema(sc); setIsSample(sample); setStatus(""); return sc; }
+    catch (e) { setStatus(""); setError(`Could not read that CSV: ${(e as Error).message}`); return null; }
   }, []);
+
+  // The 33 MB DuckDB engine is only fetched on the first interaction (or when a question is asked), so the page itself stays light.
+  const loading = useRef<Promise<Schema | null> | null>(null);
+  const loadSample = useCallback(() => {
+    loading.current ??= (async () => { const t = await (await fetch(SAMPLE_URL)).text(); return ingest(SAMPLE_TABLE, t, true); })().catch((e) => { setStatus(""); setError(String(e)); loading.current = null; return null; });
+    return loading.current;
+  }, [ingest]);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    (async () => { const t = await (await fetch(SAMPLE_URL)).text(); setSaved(loadSaved(localStorage)); await ingest(SAMPLE_TABLE, t, true); })().catch((e) => { setStatus(""); setError(String(e)); });
-  }, [ingest]);
+    setSaved(loadSaved(localStorage));
+    const evs = ["pointerdown", "keydown", "touchstart", "wheel", "focusin"] as const;
+    const go = () => { evs.forEach((e) => window.removeEventListener(e, go)); void loadSample(); };
+    evs.forEach((e) => window.addEventListener(e, go, { passive: true }));
+    return () => evs.forEach((e) => window.removeEventListener(e, go));
+  }, [loadSample]);
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
@@ -48,11 +59,13 @@ export function InsightBoard() {
 
   const ask = async (qText: string) => {
     const text = qText.trim();
-    if (!text || !schema) return;
+    if (!text) return;
     setError(""); setBusy(true); setQuestion(text);
     try {
+      const sc = schema ?? (await loadSample());
+      if (!sc) throw new Error("The sample data could not be loaded. Reload the page and try again.");
       if (ai.config) {
-        const a = await generateSQL(ai.config, text, schema, async (sql) => { await runSQL(sql); });
+        const a = await generateSQL(ai.config, text, sc, async (sql) => { await runSQL(sql); });
         setRun({ question: text, ...a, result: await runSQL(a.sql), source: "ai" });
       } else {
         const rec = isSample ? findRecorded(text) : undefined;
@@ -70,7 +83,7 @@ export function InsightBoard() {
     const a = document.createElement("a"); a.href = url; a.download = "insightboard-result.csv"; a.click(); URL.revokeObjectURL(url);
   };
   const fmt = (v: unknown) => (typeof v === "number" ? new Intl.NumberFormat("en").format(v) : v === null ? "" : String(v));
-  const mySaved = saved.filter((s) => s.table === schema?.table);
+    const mySaved = saved.filter((s) => s.table === schema?.table);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -80,7 +93,7 @@ export function InsightBoard() {
             <div>
               <h2 className="text-lg font-semibold">1. Your data</h2>
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {status || (schema ? `${schema.table}: ${schema.rowCount.toLocaleString("en")} rows, ${schema.columns.length} columns${isSample ? " (sample sales data)" : ""}` : "")}
+                {status || (schema ? `${schema.table}: ${schema.rowCount.toLocaleString("en")} rows, ${schema.columns.length} columns${isSample ? " (sample sales data)" : ""}` : "Sample sales data loads (in your browser) when you start using the page.")}
               </p>
             </div>
             <label className="cursor-pointer rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-primary">
@@ -97,13 +110,13 @@ export function InsightBoard() {
           <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
             <label className="sr-only" htmlFor="q">Your question</label>
             <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. Which region earns the most revenue?" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
-            <Button type="submit" disabled={busy || !schema || !question.trim()}>{busy ? "Thinking…" : "Ask"}</Button>
+            <Button type="submit" disabled={busy || !question.trim()}>{busy ? "Thinking…" : "Ask"}</Button>
           </form>
           {isSample && !ai.config && (
             <div className="mt-3">
               <p className="text-xs text-muted-foreground">Demo mode: recorded questions on the sample data</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
-                {RECORDED.map((r) => <Button key={r.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy || !schema} onClick={() => void ask(r.question)}>{r.question}</Button>)}
+                {RECORDED.map((r) => <Button key={r.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void ask(r.question)}>{r.question}</Button>)}
               </div>
             </div>
           )}

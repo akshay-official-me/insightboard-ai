@@ -32,3 +32,8 @@ Verdict: **PASS.** Fix the non-blocking items before or after launch; none gates
 - Timeout: guard-legal 4-way cross join (6.9B rows) stopped with "longer than 15 s" (~32 s incl. retry); the next normal query then ran (5 rows, AI-generated). App recovers.
 - Demo mode: sample loads (288 rows), recorded demo run shows chart + 5 rows.
 - Non-blocking: timeout error takes ~32 s to appear (two 15 s attempts); consider not retrying after a timeout.
+
+## Live walkthrough 2026-12-01 (360px, light and dark): PASS
+- Recorded question "Which region earns the most revenue?" → chart + 4-row table; Save question works ("Saved questions" appears); Download CSV gives insightboard-result.csv (header + 4 rows). Theme toggle works.
+- No horizontal overflow (scrollWidth 360) and no console errors in light or dark. Blocker payloads/runaway-join recovery: see section above (PASS).
+- Untested: BYOK with a live key; automated contrast measurement; reload persistence of saved questions; other browsers; screen reader.
