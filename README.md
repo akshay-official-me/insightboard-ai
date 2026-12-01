@@ -2,7 +2,7 @@
 
 Ask your data in plain English. Upload a CSV, type a question, and get a chart, a table, the SQL and a short explanation. The SQL runs **locally in your browser** with DuckDB-WASM.
 
-**Live demo:** _URL added after deployment (Cloudflare Pages)_
+**Live demo:** https://insightboard-ai.pages.dev
 
 > Portfolio demo project. Demo mode uses a bundled, synthetic sample CSV (generated for this repo, not real company data).
 
