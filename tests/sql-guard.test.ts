@@ -42,3 +42,24 @@ describe("guardSQL allow-list (QA bypass cases)", () => {
   });
   it("tokenizer keeps quoted identifier names", () => expect(tokenize(`"glob"(1)`)[0]).toEqual({ t: "qid", v: "glob" }));
 });
+
+describe("guardSQL QA round 2 (dollar quotes, table-position strings, resource bombs)", () => {
+  const T = ["sales"];
+  const bad = [
+    `SELECT count(*) AS n FROM $$sales.csv$$`,
+    `SELECT count(*) AS n FROM $$http://localhost:4173/sample-sales.csv$$`,
+    `SELECT $$'$$, (SELECT count(*) FROM read_csv('sales.csv')) AS n, $$'$$`,
+    `SELECT * FROM sales, 'x.csv'`, `SELECT * FROM sales, $$x.csv$$`, `SELECT * FROM sales JOIN 'x.csv' ON 1=1`,
+    `SELECT * FROM sales a, 'x.csv' b`, `SELECT $tag$x$tag$`, `SELECT $1`, `SELECT E'a\\x41'`, `SELECT e'a'`, `SELECT 'a\\'`, "SELECT `x` FROM sales",
+    `SELECT * FROM sales, other`, `SELECT count(*) FROM sales a, sales b, sales c, sales d, sales e, sales f`,
+    `WITH RECURSIVE r AS (SELECT 1 AS n UNION ALL SELECT n+1 FROM r) SELECT * FROM r`, `SELECT @x`, `SELECT 1 # c`,
+  ];
+  it.each(bad)("blocks %s", (s) => expect(guardSQL(s, T).ok).toBe(false));
+  const good = [
+    `SELECT region, sum(revenue) AS r FROM sales GROUP BY region ORDER BY r DESC`,
+    `SELECT a.region, 'x' AS k, b.units FROM sales a, sales b WHERE a.region = b.region LIMIT 5`,
+    `SELECT 'a', 'b' FROM sales`, `SELECT region, 'total' FROM sales GROUP BY region ORDER BY 1, 2`,
+    `WITH x AS (SELECT region FROM sales) SELECT count(*) FROM x, sales`,
+  ];
+  it.each(good)("allows %s", (s) => expect(guardSQL(s, T).ok).toBe(true));
+});

@@ -32,3 +32,35 @@ test("BYOK path: guard rejects bypass SQL from the model; a safe query runs in r
   await expect(page.getByTestId("result").getByText("AI-generated")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("result").getByRole("row")).toHaveCount(5);
 });
+
+test("a runaway query is stopped after the timeout and the app recovers", async ({ page }) => {
+  test.setTimeout(180_000);
+  let sql = "SELECT count(*) AS n FROM sales a, sales b, sales c, sales d WHERE a.units * b.units + c.units > d.units * 1000000 + a.unit_price";
+  await page.route("https://api.openai.com/**", (route) =>
+    route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ sql, explanation: "Heavy join." }) } }] } }));
+  await page.goto("/");
+  await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("radio", { name: /own key/i }).click();
+  await page.getByLabel(/api key/i).fill("sk-test-not-real");
+  await page.locator("#q").fill("heavy");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /longer than 15 s/ })).toBeVisible({ timeout: 60_000 });
+  sql = "SELECT region, COUNT(*) AS n FROM sales GROUP BY region ORDER BY region";
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByTestId("result").getByText("AI-generated")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("result").getByRole("row")).toHaveCount(5);
+});
+
+test("dollar-quoted file/URL reads from the model are rejected before reaching DuckDB", async ({ page }) => {
+  const sqls = ["SELECT count(*) AS n FROM $$sales.csv$$", "SELECT $$'$$, (SELECT count(*) FROM read_csv('sales.csv')) AS n, $$'$$"];
+  await page.route("https://api.openai.com/**", (route) =>
+    route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ sql: sqls[0], explanation: "x" }) } }] } }));
+  await page.goto("/");
+  await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("radio", { name: /own key/i }).click();
+  await page.getByLabel(/api key/i).fill("sk-test-not-real");
+  await page.locator("#q").fill("file read");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /not allowed/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("result")).toHaveCount(0);
+});

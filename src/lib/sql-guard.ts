@@ -6,7 +6,7 @@
 const FORBIDDEN_KEYWORDS = new Set([
   "insert", "update", "delete", "drop", "create", "alter", "attach", "detach", "copy", "pragma", "install", "load",
   "call", "export", "import", "set", "reset", "truncate", "merge", "vacuum", "checkpoint", "begin", "commit",
-  "rollback", "use", "execute", "prepare", "force", "summarize", "describe", "show", "explain", "table", "unnest", "lateral",
+  "rollback", "use", "execute", "prepare", "force", "recursive", "summarize", "describe", "show", "explain", "table", "unnest", "lateral",
 ]);
 
 const ALLOWED_FUNCS = new Set([
@@ -40,10 +40,14 @@ const PAREN_OK = new Set([
 ]);
 const SYSTEM_PREFIX = /^(duckdb_|pragma_|information_schema|pg_|sqlite_)/i;
 
+// Anything else ($ dollar-quoting, backslash escapes, backtick, @, #, control chars...) is rejected outright.
+const OP_CHARS = "(),.;*+-/%=<>!|:[]^&~?";
+const MAX_TABLE_ITEMS = 4;
 type Tok = { t: "id" | "qid" | "str" | "num" | "op"; v: string };
 
 /** Tokenise; comments dropped; string contents discarded; quoted identifiers keep their name. */
 export function tokenize(sql: string): Tok[] {
+  if (sql.includes("\\")) throw new Error("Backslashes are not allowed.");
   const out: Tok[] = [];
   let i = 0;
   while (i < sql.length) {
@@ -51,7 +55,9 @@ export function tokenize(sql: string): Tok[] {
     if (/\s/.test(c)) { i++; continue; }
     if (c === "-" && n === "-") { while (i < sql.length && sql[i] !== "\n") i++; continue; }
     if (c === "/" && n === "*") { const e = sql.indexOf("*/", i + 2); if (e < 0) throw new Error("Unterminated comment"); i = e + 2; continue; }
+    if (c === "\\" || c === "$" || c === "`") throw new Error(`Character "${c}" is not allowed.`);
     if (c === "'" || c === '"') {
+      if (c === "'" && /^[eExXbBrR]$/.test(sql[i - 1] ?? "") && !/[A-Za-z0-9_]/.test(sql[i - 2] ?? " ")) throw new Error("Prefixed string literals are not allowed.");
       let j = i + 1, v = "";
       for (;;) {
         if (j >= sql.length) throw new Error("Unterminated quoted text");
@@ -63,8 +69,9 @@ export function tokenize(sql: string): Tok[] {
     }
     const num = /^(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?/.exec(sql.slice(i));
     if (num) { out.push({ t: "num", v: num[0] }); i += num[0].length; continue; }
-    const id = /^[A-Za-z_][A-Za-z0-9_$]*/.exec(sql.slice(i));
+    const id = /^[A-Za-z_][A-Za-z0-9_]*/.exec(sql.slice(i));
     if (id) { out.push({ t: "id", v: id[0].toLowerCase() }); i += id[0].length; continue; }
+    if (!OP_CHARS.includes(c)) throw new Error(`Character "${c}" is not allowed.`);
     out.push({ t: "op", v: c }); i++;
   }
   return out;
@@ -88,6 +95,18 @@ export function guardSQL(input: string, tables?: string[]): GuardResult {
     const t = toks[i];
     if ((t.t === "id" || t.t === "qid") && toks[i + 1].v === "as" && toks[i + 2]?.v === "(") ctes.add(t.v.toLowerCase());
   }
+  const fromMode: boolean[] = [false];
+  let depth = 0, tableItems = 0;
+  const CLAUSE_END = new Set(["select", "where", "group", "having", "order", "limit", "offset", "qualify", "union", "intersect", "except", "window", "on", "using"]);
+  const checkTable = (n: Tok | undefined, after: Tok | undefined): GuardResult | null => {
+    if (!n) return fail("Incomplete query.");
+    if (n.t === "str") return fail("Reading files directly is not allowed.");
+    if (n.t === "op") return null;
+    if (after?.v === ".") return fail("Schema-qualified tables are not allowed.");
+    if (after?.v === "(") return null;
+    if (allowedTables && !allowedTables.has(n.v.toLowerCase()) && !ctes.has(n.v.toLowerCase())) return fail(`Unknown table "${n.v}". Use ${[...allowedTables].join(", ")}.`);
+    return null;
+  };
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i], nx = toks[i + 1], name = t.v.toLowerCase();
     if (t.t === "id" && FORBIDDEN_KEYWORDS.has(name)) return fail(`Keyword "${name.toUpperCase()}" is not allowed (read-only).`);
@@ -96,14 +115,16 @@ export function guardSQL(input: string, tables?: string[]): GuardResult {
       if (t.t === "id" && PAREN_OK.has(name)) continue;
       if (!ALLOWED_FUNCS.has(name)) return fail(`Function "${t.v}" is not allowed. Only standard aggregate, math, string and date functions can be used.`);
     }
-    if (t.t === "id" && (name === "from" || name === "join") && nx) {
-      if (nx.t === "str") return fail("Reading files directly is not allowed.");
-      if (nx.t === "op" && nx.v === "(") continue; // subquery (a function call is caught above)
-      if (nx.t === "id" || nx.t === "qid") {
-        if (toks[i + 2]?.v === "." ) return fail("Schema-qualified tables are not allowed.");
-        if (toks[i + 2]?.v === "(") continue;
-        if (allowedTables && !allowedTables.has(nx.v.toLowerCase()) && !ctes.has(nx.v.toLowerCase())) return fail(`Unknown table "${nx.v}". Use ${[...allowedTables].join(", ")}.`);
-      }
+    if (t.t === "op" && t.v === "(") { depth++; fromMode[depth] = false; }
+    else if (t.t === "op" && t.v === ")") { depth = Math.max(0, depth - 1); }
+    else if (t.t === "id" && CLAUSE_END.has(name)) fromMode[depth] = false;
+    else if (t.t === "id" && (name === "from" || name === "join")) {
+      fromMode[depth] = true;
+      if (++tableItems > MAX_TABLE_ITEMS) return fail(`Too many tables/joins (max ${MAX_TABLE_ITEMS}).`);
+      const r = checkTable(nx, toks[i + 2]); if (r) return r;
+    } else if (t.t === "op" && t.v === "," && fromMode[depth]) {
+      if (++tableItems > MAX_TABLE_ITEMS) return fail(`Too many tables/joins (max ${MAX_TABLE_ITEMS}).`);
+      const r = checkTable(nx, toks[i + 2]); if (r) return r;
     }
   }
   return { ok: true, sql: raw };

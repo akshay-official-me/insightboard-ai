@@ -10,6 +10,8 @@ import type { Schema } from "./nlsql";
 export type QueryResult = { columns: string[]; rows: unknown[][] };
 
 let dbPromise: Promise<AsyncDuckDB> | null = null;
+let currentWorker: Worker | null = null;
+const csvStore = new Map<string, string>(); // kept in memory so the DB can be rebuilt after a timeout
 
 async function sha256(buf: ArrayBuffer): Promise<string> {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
@@ -35,13 +37,22 @@ export function getDB(): Promise<AsyncDuckDB> {
     dbPromise = (async () => {
       const duckdb = await import("@duckdb/duckdb-wasm");
       const worker = new Worker("/duckdb/duckdb-browser-eh.worker.js");
+      currentWorker = worker;
       const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
       await db.instantiate(await wasmBlobUrl());
+      for (const [table, text] of csvStore) await createTable(db, table, text);
       return db;
     })();
     dbPromise.catch(() => { dbPromise = null; });
   }
   return dbPromise;
+}
+
+/** A stuck query cannot be cancelled inside WASM: kill the worker; the next call re-instantiates and reloads the CSVs. */
+function resetDB() {
+  currentWorker?.terminate();
+  currentWorker = null;
+  dbPromise = null;
 }
 
 /** Arrow -> plain JS: bigint/decimal -> number, date/timestamp (epoch ms) -> ISO date text. */
@@ -57,16 +68,15 @@ export async function runSQL(sql: string): Promise<QueryResult> {
   const g = guardSQL(sql, [...loadedTables]);
   if (!g.ok) throw new Error(g.reason);
   const conn = await (await getDB()).connect();
-  try {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_, rej) => { timer = setTimeout(() => { conn.cancelSent(); rej(new Error("Query took longer than 15 s and was cancelled. Try a simpler question.")); }, QUERY_TIMEOUT_MS); });
-    try { return toResult(await Promise.race([conn.query(withRowLimit(g.sql)), timeout])); } finally { clearTimeout(timer); }
-  } finally { await conn.close(); }
+  let timedOut = false, timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, rej) => {
+    timer = setTimeout(() => { timedOut = true; resetDB(); rej(new Error("Query took longer than 15 s and was stopped. Try a simpler question.")); }, QUERY_TIMEOUT_MS);
+  });
+  try { return toResult(await Promise.race([conn.query(withRowLimit(g.sql)), timeout])); }
+  finally { clearTimeout(timer); if (!timedOut) await conn.close(); }
 }
 
-/** Load CSV text as a table (replaces an existing table of the same name) and describe it. */
-export async function loadCSV(table: string, text: string): Promise<Schema> {
-  const db = await getDB();
+async function createTable(db: AsyncDuckDB, table: string, text: string) {
   const file = `${table}.csv`;
   await db.registerFileText(file, text);
   const conn = await db.connect();
@@ -74,6 +84,13 @@ export async function loadCSV(table: string, text: string): Promise<Schema> {
     await conn.query(`DROP TABLE IF EXISTS "${table}"`);
     await conn.query(`CREATE TABLE "${table}" AS SELECT * FROM read_csv_auto('${file}', header=true, sample_size=-1)`);
   } finally { await conn.close(); }
+}
+
+/** Load CSV text as a table (replaces an existing table of the same name) and describe it. */
+export async function loadCSV(table: string, text: string): Promise<Schema> {
+  const db = await getDB();
+  csvStore.set(table, text);
+  await createTable(db, table, text);
   loadedTables.add(table.toLowerCase());
   const d = await runInternal(`DESCRIBE "${table}"`);
   const columns = d.rows.map((r) => ({ name: String(r[0]), type: String(r[1]) }));
