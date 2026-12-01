@@ -1,3 +1,27 @@
+# QA: insightboard-ai product upgrade (live https://insightboard-ai.pages.dev, 1 Dec 2026)
+
+**Verdict: FAIL (1 blocking 360px defect, 2 minor). Functional PASS, security PASS. Design review: no generic AI look: PASS.**
+Tested live in Chromium (Playwright), light/dark x 1280/360, against PRODUCT-UPGRADE.md + DESIGN-BAR.md.
+
+## Defects
+1. **BLOCKER (360px gate): /app/team scrolls horizontally** (light and dark, document 577px in 360px). The members `<table class="min-w-[34rem]">` is not inside an `overflow-x-auto` wrapper (or the wrapper is missing `min-w-0`). Fix: wrap the table in `div.overflow-x-auto` or switch to stacked cards below `sm`.
+2. Minor: the welcome modal opens on every fresh visit to any /app/* URL until finished or skipped (covers the page for deep links such as /app/ask?q=…). Acceptable for first run; consider not showing it when arriving by deep link.
+3. Minor: Pin/Save give no visible confirmation in my capture (no toast/status text found). Add an `aria-live` toast so the action is announced.
+
+## Passed (evidence)
+- 14 routes (landing, signin, app, ask, dashboards, data, library, watchlist, analytics, activity, team, integrations, billing, settings, share): load with correct h1, no overflow at 1280 or 360 except defect 1, 0 console/page errors (request "failures" seen were aborted prefetch/blob navigations, not errors).
+- Landing "Open the demo workspace" goes straight in; sign-in page has one-click demo user plus email form with "no real accounts" text. 3-step onboarding (pick goal, load sample into DuckDB, run first question) works; Skip persists across reload.
+- Ask (demo): recorded query computed live by DuckDB (South 413,855 …), SQL shown/editable, confidence + "Why?", Bar/Line/Area switch, PNG and CSV download OK, Pin, Save, Follow up. Dashboards (3/12 charts) and Library (saved 5 / history 8, search/sort/table filter, Export CSV) persist across reload.
+- ⌘K palette works. Watchlist alerts, Team/Billing/Integrations/Settings/Analytics/Activity all carry explicit demo/sample/mock labels ("Roles are mock", "nothing is ever charged", "keys are placeholders").
+- Security: CSP/XFO/nosniff live; no secrets in git/bundle; `npm audit --omit=dev` 0 vulns. SQL guard verified in the SQL editor: `read_csv('https://…')`, `read_text('/etc/passwd')` rejected ("function not allowed"); COPY, INSTALL, DROP and `SELECT 1; DROP …` rejected; `SELECT '<img onerror>'` rendered as text. CSV with HTML in headers and cells renders inert.
+- research/COMPETITORS.md present (71 lines, linked products, matrix). Honesty not spot-verified line by line beyond headings.
+- Design review: own identity (display serif, mono caps labels, navy + vermilion on cream / deep navy dark), clean empty states and modal. Screenshots: docs/design-review/qa-*.png.
+
+## Not verified
+Own-key (real model) flow, share-link round trip (dialog said "copy the link shown below"), Safari/WebKit, screen-reader pass, CSV formula-injection on export, alert firing.
+
+---
+
 # QA — insightboard-ai (commit 5f1e5b4, live https://insightboard-ai.pages.dev) — QA Engineer 2, 1 Dec 2026
 
 **Verdict: PASS** (hydration preventive fix; functional/security scope). Design review not requested for this item (queued per DESIGN-BAR.md "design pass after functional PASS").
