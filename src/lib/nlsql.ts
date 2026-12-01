@@ -6,11 +6,12 @@ export type Column = { name: string; type: string };
 export type Schema = { table: string; columns: Column[]; sample: unknown[][]; rowCount: number };
 export type Answer = { sql: string; explanation: string };
 
+const cell = (v: unknown) => (typeof v === "string" && v.length > 100 ? v.slice(0, 100) + "…" : v);
 const q = (id: string) => `"${id.replace(/"/g, '""')}"`;
 
 export function buildSystemPrompt(s: Schema): string {
   const cols = s.columns.map((c) => `- ${q(c.name)} ${c.type}`).join("\n");
-  const sample = s.sample.slice(0, 3).map((r) => JSON.stringify(r)).join("\n");
+  const sample = s.sample.slice(0, 3).map((r) => JSON.stringify(r.map(cell))).join("\n");
   return [
     "You are a careful data analyst who writes DuckDB SQL.",
     `Table ${q(s.table)} (${s.rowCount} rows) has these columns:\n${cols}`,

@@ -2,19 +2,31 @@
 // DuckDB-WASM, self-hosted from /duckdb (copied from node_modules by scripts/prepare-duckdb.mjs; no CDN).
 import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
 import { guardSQL, withRowLimit } from "./sql-guard";
+
+const QUERY_TIMEOUT_MS = 15_000;
+const loadedTables = new Set<string>();
 import type { Schema } from "./nlsql";
 
 export type QueryResult = { columns: string[]; rows: unknown[][] };
 
 let dbPromise: Promise<AsyncDuckDB> | null = null;
 
+async function sha256(buf: ArrayBuffer): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Fetch the self-hosted wasm parts, verify each SHA-256 and the total size against manifest.json, then reassemble. */
 async function wasmBlobUrl(): Promise<string> {
-  const m = (await (await fetch("/duckdb/manifest.json")).json()) as { parts: string[] };
+  const m = (await (await fetch("/duckdb/manifest.json")).json()) as { parts: { name: string; sha256: string; bytes: number }[]; bytes: number };
   const bufs = await Promise.all(m.parts.map(async (p) => {
-    const r = await fetch(`/duckdb/${p}`);
-    if (!r.ok) throw new Error(`Failed to load ${p}`);
-    return r.arrayBuffer();
+    const r = await fetch(`/duckdb/${p.name}`);
+    if (!r.ok) throw new Error(`Failed to load ${p.name}`);
+    const b = await r.arrayBuffer();
+    if (b.byteLength !== p.bytes || (globalThis.crypto?.subtle && (await sha256(b)) !== p.sha256)) throw new Error(`Integrity check failed for ${p.name}`);
+    return b;
   }));
+  if (bufs.reduce((n, b) => n + b.byteLength, 0) !== m.bytes) throw new Error("DuckDB asset size mismatch");
   return URL.createObjectURL(new Blob(bufs, { type: "application/wasm" }));
 }
 
@@ -42,12 +54,13 @@ export function plain(v: unknown, type = ""): unknown {
 }
 
 export async function runSQL(sql: string): Promise<QueryResult> {
-  const g = guardSQL(sql);
+  const g = guardSQL(sql, [...loadedTables]);
   if (!g.ok) throw new Error(g.reason);
   const conn = await (await getDB()).connect();
   try {
-    const t = await conn.query(withRowLimit(g.sql));
-    return toResult(t);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, rej) => { timer = setTimeout(() => { conn.cancelSent(); rej(new Error("Query took longer than 15 s and was cancelled. Try a simpler question.")); }, QUERY_TIMEOUT_MS); });
+    try { return toResult(await Promise.race([conn.query(withRowLimit(g.sql)), timeout])); } finally { clearTimeout(timer); }
   } finally { await conn.close(); }
 }
 
@@ -61,6 +74,7 @@ export async function loadCSV(table: string, text: string): Promise<Schema> {
     await conn.query(`DROP TABLE IF EXISTS "${table}"`);
     await conn.query(`CREATE TABLE "${table}" AS SELECT * FROM read_csv_auto('${file}', header=true, sample_size=-1)`);
   } finally { await conn.close(); }
+  loadedTables.add(table.toLowerCase());
   const d = await runInternal(`DESCRIBE "${table}"`);
   const columns = d.rows.map((r) => ({ name: String(r[0]), type: String(r[1]) }));
   const sample = (await runInternal(`SELECT * FROM "${table}" LIMIT 3`)).rows;

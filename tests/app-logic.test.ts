@@ -62,3 +62,10 @@ describe("duck value conversion", () => {
     expect(plain("x")).toBe("x");
   });
 });
+
+describe("prompt hardening", () => {
+  it("caps long cells in the sample rows", () => {
+    const p = buildSystemPrompt({ ...schema, sample: [["x".repeat(500)]] });
+    expect(p).not.toContain("x".repeat(101));
+  });
+});
