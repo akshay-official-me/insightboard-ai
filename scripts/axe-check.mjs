@@ -15,7 +15,7 @@ for (const w of [360, 1280]) for (const theme of ["light", "dark"]) {
   await p.locator("summary").first().click().catch(() => {});
   await p.addScriptTag({ content: axe });
   const r = await p.evaluate(() => window.axe.run());
-  const small = await p.evaluate(() => [...document.querySelectorAll("button,a,input,select,summary,[role=radio]")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 24 || r.width < 24) && !e.closest(".sr-only") && getComputedStyle(e).position !== "absolute"; }).map((e) => (e.textContent || e.getAttribute("aria-label") || e.tagName).slice(0, 30)));
+  const small = await p.evaluate(() => [...document.querySelectorAll("button,a,input,select,summary,[role=radio]")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43 || (r.width < 43 && e.tagName !== "A")) && !e.closest(".sr-only") && getComputedStyle(e).position !== "absolute"; }).map((e) => (e.textContent || e.getAttribute("aria-label") || e.tagName).slice(0, 30)));
   for (const v of r.violations) console.log(v.nodes.map((n) => n.html.slice(0, 160)).join("\n")); console.log(w, theme, "violations:", r.violations.length, r.violations.map((v) => v.id + ":" + v.nodes.length).join(","), "tiny targets:", small.length, small.slice(0, 5).join("|"));
   bad += r.violations.length; await ctx.close();
 }

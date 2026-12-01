@@ -92,6 +92,7 @@ export function InsightBoard() {
     setSaved(loadSaved(localStorage)); setHistory(loadHistory(localStorage)); setBoard(loadBoard(localStorage));
     const shared = decodeBoard(window.location.hash);
     if (shared && DATASETS.some((d) => d.id === shared.dataset) && shared.pins.length) { pendingBoard.current = shared; void loadSample(); return; }
+    if ((window as unknown as { __ibEarly?: number }).__ibEarly) { void loadSample(); return; }
     const evs = ["pointerdown", "keydown", "touchstart", "wheel", "focusin"] as const;
     const go = () => { evs.forEach((e) => window.removeEventListener(e, go)); void loadSample(); };
     evs.forEach((e) => window.addEventListener(e, go, { passive: true }));
@@ -102,7 +103,9 @@ export function InsightBoard() {
     if (!files) return;
     for (const f of Array.from(files)) {
       if (f.size > MAX_CSV_BYTES) { setError(`${f.name} is over 50 MB: please use a smaller CSV.`); continue; }
-      await ingest(tableNameFromFile(f.name), await f.text(), false);
+      let t = tableNameFromFile(f.name);
+      for (let i = 2; builtin.includes(t); i++) t = `${tableNameFromFile(f.name)}_${i}`;
+      await ingest(t, await f.text(), false);
     }
   };
   const removeTable = async (t: string) => {
@@ -116,6 +119,7 @@ export function InsightBoard() {
   const ask = async (qText: string, prior?: { question: string; sql: string }) => {
     const text = qText.trim();
     if (!text) return;
+    if (ai.mode === "byok" && !ai.config) { setError("Enter your API key above to ask with your own key, or switch back to demo mode."); return; }
     setError(""); setBusy(true); setQuestion(prior ? "" : text);
     try {
       const fresh = !schemas.length;
@@ -212,15 +216,15 @@ export function InsightBoard() {
             <ul className="mt-3 flex flex-wrap gap-2" aria-label="Loaded tables">
               {schemas.map((s) => (
                 <li key={s.table} className="flex items-center overflow-hidden rounded-lg border border-border text-xs">
-                  <button className={`min-h-9 px-3 ${s.table === schema?.table ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={s.table === schema?.table} onClick={() => { setActive(s.table); setRun(null); }}>{s.table} · {s.rowCount.toLocaleString("en")} rows</button>
-                  <button className="min-h-9 border-l border-border px-2.5 text-muted-foreground hover:text-foreground" aria-label={`Remove table ${s.table}`} onClick={() => void removeTable(s.table)}>✕</button>
+                  <button className={`min-h-11 px-3 ${s.table === schema?.table ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={s.table === schema?.table} onClick={() => { setActive(s.table); setRun(null); }}>{s.table} · {s.rowCount.toLocaleString("en")} rows</button>
+                  <button className="min-h-11 border-l border-border min-w-11 px-2.5 text-muted-foreground hover:text-foreground" aria-label={`Remove table ${s.table}`} onClick={() => void removeTable(s.table)}>✕</button>
                 </li>
               ))}
             </ul>
           )}
           {schemas.length > 1 && <p className="mt-2 text-xs text-muted-foreground" data-testid="join-hint">{schemas.length} tables loaded: write a JOIN in the SQL editor, or (with your own key) ask in plain English; the model sees every table’s columns.</p>}
           {schema && <p className="mt-3 flex flex-wrap gap-1.5">{schema.columns.map((c) => <Badge key={c.name}>{c.name} · {c.type.toLowerCase()}</Badge>)}</p>}
-          {schema && <details className="mt-3" onToggle={(e) => setProfOpen(e.currentTarget.open)}><summary className="min-h-9 cursor-pointer py-1.5 text-sm font-medium">Data profile: types, missing values, outliers</summary><div className="mt-2">{profOpen && <ProfilePanel key={`${schema.table}:${schema.rowCount}:${version}`} schema={schema} />}</div></details>}
+          {schema && <details className="mt-3" onToggle={(e) => setProfOpen(e.currentTarget.open)}><summary className="min-h-11 cursor-pointer py-1.5 text-sm font-medium">Data profile: types, missing values, outliers</summary><div className="mt-2">{profOpen && <ProfilePanel key={`${schema.table}:${schema.rowCount}:${version}`} schema={schema} />}</div></details>}
         </Card>
 
         {dash && schema && <Dashboard key={`${schema.table}:${dataset?.id ?? "up"}`} title={dash.title} kpis={dash.kpis} charts={dash.charts} version={version} />}
@@ -229,8 +233,8 @@ export function InsightBoard() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">2. Ask a question</h2>
             <div role="group" aria-label="Mode" className="flex overflow-hidden rounded-lg border border-border text-sm">
-              <button className={`min-h-9 px-3 ${mode === "ask" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>Ask in English</button>
-              <button className={`min-h-9 border-l border-border px-3 ${mode === "sql" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "sql"} onClick={() => setMode("sql")}>SQL editor</button>
+              <button className={`min-h-11 px-3 ${mode === "ask" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>Ask in English</button>
+              <button className={`min-h-11 border-l border-border px-3 ${mode === "sql" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "sql"} onClick={() => setMode("sql")}>SQL editor</button>
             </div>
           </div>
           {mode === "ask" ? (
@@ -283,7 +287,7 @@ export function InsightBoard() {
               </table>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{run.result.rows.length} row{run.result.rows.length === 1 ? "" : "s"} (max 1,000 shown)</p>
-            <details className="mt-3"><summary className="min-h-9 cursor-pointer py-1.5 text-sm font-medium">Show the SQL</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>
+            <details className="mt-3"><summary className="min-h-11 cursor-pointer py-1.5 text-sm font-medium">Show the SQL</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>
             {insight && (
               <div className="mt-3 rounded-lg border border-border p-3 text-sm" data-testid="insight">
                 <p className="font-medium">What this result says</p>
@@ -334,8 +338,8 @@ export function InsightBoard() {
             <ul className="mt-2 space-y-2">
               {mySaved.map((s) => (
                 <li key={s.id} className="flex items-start justify-between gap-2 text-sm">
-                  <button className="min-h-9 text-left underline-offset-2 hover:underline" onClick={() => void ask(s.question)}>{s.question}</button>
-                  <button className="min-h-9 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove saved question: ${s.question}`} onClick={() => updateSaved(removeSaved(saved, s.id))}>Remove</button>
+                  <button className="min-h-11 text-left underline-offset-2 hover:underline" onClick={() => void ask(s.question)}>{s.question}</button>
+                  <button className="min-h-11 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove saved question: ${s.question}`} onClick={() => updateSaved(removeSaved(saved, s.id))}>Remove</button>
                 </li>
               ))}
             </ul>
@@ -346,7 +350,7 @@ export function InsightBoard() {
           {myHistory.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Your last 20 questions and SQL runs appear here.</p> : (
             <ul className="mt-2 space-y-1">
               {myHistory.slice(0, 8).map((h) => (
-                <li key={h.id}><button className="min-h-9 w-full text-left text-sm underline-offset-2 hover:underline" onClick={() => { if (h.kind === "sql") { setMode("sql"); setSqlText(h.text); } else { setMode("ask"); setQuestion(h.text); } }}>
+                <li key={h.id}><button className="min-h-11 w-full text-left text-sm underline-offset-2 hover:underline" onClick={() => { if (h.kind === "sql") { setMode("sql"); setSqlText(h.text); } else { setMode("ask"); setQuestion(h.text); } }}>
                   <span className="mr-1 text-xs text-muted-foreground">{h.kind === "sql" ? "SQL" : "Q"}</span><span className="break-words">{h.text.length > 70 ? `${h.text.slice(0, 70)}…` : h.text}</span></button></li>
               ))}
             </ul>

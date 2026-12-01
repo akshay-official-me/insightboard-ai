@@ -33,7 +33,7 @@ export function MiniChart({ title, res, type, onRemove }: { title: string; res: 
       {y < 0 || res.rows.length < 1 ? <p className="mt-2 text-sm text-muted-foreground">Nothing to chart for this query.</p> : (
         <>
           <ResultChart spec={{ type, x: 0, y }} rows={res.rows} xLabel={res.columns[0]} yLabel={res.columns[y]} />
-          <details className="mt-1"><summary className="min-h-8 cursor-pointer py-1 text-xs text-muted-foreground">Show the numbers</summary>
+          <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
             <div tabIndex={0} role="region" aria-label={`${title} data`} className="max-h-48 overflow-auto"><table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption>
               <thead><tr>{res.columns.map((c) => <th key={c} scope="col" className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
               <tbody>{res.rows.slice(0, 50).map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-2 py-1 tabular-nums">{typeof v === "number" ? fmtN(v) : String(v ?? "")}</td>)}</tr>)}</tbody></table></div>

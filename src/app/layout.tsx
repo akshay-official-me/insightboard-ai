@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
-      <body className="flex min-h-full flex-col"><AISettingsProvider>{children}</AISettingsProvider></body>
+      <body className="flex min-h-full flex-col"><script dangerouslySetInnerHTML={{ __html: "window.__ibEarly=0;[\"pointerdown\",\"keydown\",\"touchstart\"].forEach(function(e){addEventListener(e,function(){window.__ibEarly=1},{once:true,passive:true,capture:true})})" }} /><AISettingsProvider>{children}</AISettingsProvider></body>
     </html>
   );
 }

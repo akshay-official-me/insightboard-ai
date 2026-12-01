@@ -104,3 +104,19 @@ test("a tampered share link cannot run forbidden SQL", async ({ page }) => {
   await page.goto("/#b=" + bad);
   await expect(page.getByTestId("pinned-board").getByRole("alert")).toContainText(/blocked or failed/, { timeout: 90_000 });
 });
+
+test("polish: no CSP violations, early click loads data, sales.csv upload keeps the sample, empty own key message", async ({ page }) => {
+  const bad: string[] = [];
+  page.on("console", (m) => { if (/content security policy|refused to/i.test(m.text())) bad.push(m.text()); });
+  await page.goto("/");
+  await page.mouse.click(2, 2); // immediately, possibly before hydration
+  await expect(page.getByText(/sales: 288 rows/)).toBeVisible({ timeout: 90_000 });
+  await page.getByLabel("Upload CSV file").setInputFiles(csv("sales.csv", "a,b\n1,2\n3,4\n"));
+  await expect(page.getByRole("button", { name: /^sales_2 · 2 rows/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /^sales · 288 rows/ })).toBeVisible();
+  await page.getByRole("radio", { name: /own key/i }).click();
+  await page.locator("#q").fill("anything");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByTestId("error")).toContainText(/Enter your API key/);
+  expect(bad).toEqual([]);
+});

@@ -17,7 +17,7 @@ export function AIModePanel() {
       <div role="radiogroup" aria-label="AI mode" className="mt-2 grid grid-cols-2 gap-2">
         {([["demo", "Demo mode"], ["byok", "Use my own key"]] as const).map(([id, label]) => (
           <button key={id} role="radio" aria-checked={s.mode === id} onClick={() => s.setMode(id)}
-            className={cn("rounded-lg border px-3 py-2 text-sm", s.mode === id ? "border-primary bg-primary/10 font-medium" : "border-border hover:bg-muted")}>
+            className={cn("min-h-11 rounded-lg border px-3 py-2 text-sm", s.mode === id ? "border-primary bg-primary/10 font-medium" : "border-border hover:bg-muted")}>
             {label}
           </button>
         ))}
