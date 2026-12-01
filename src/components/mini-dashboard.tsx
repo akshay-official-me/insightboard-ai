@@ -26,14 +26,14 @@ async function runAll<T extends { sql: string }>(items: T[]): Promise<Loaded<T>[
 export function MiniChart({ title, res, type, onRemove }: { title: string; res: QueryResult; type: ChartSpec["type"]; onRemove?: () => void }) {
   const y = res.columns.findIndex((_, i) => i > 0 && typeof res.rows[0]?.[i] === "number");
   return (
-    <figure className="min-w-0 rounded-lg border border-border p-3">
-      <figcaption className="flex items-start justify-between gap-2 text-sm font-medium"><span>{title}</span>
-        {onRemove && <button className="min-h-8 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove from dashboard: ${title}`} onClick={onRemove}>Remove</button>}
+    <figure className="min-w-0 break-inside-avoid rounded-lg border border-border p-3">
+      <figcaption className="flex items-start justify-between gap-2 text-sm font-medium"><span className="[overflow-wrap:anywhere]">{title}</span>
+        {onRemove && <button className="print:hidden min-h-11 min-w-11 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove from dashboard: ${title}`} onClick={onRemove}>Remove</button>}
       </figcaption>
       {y < 0 || res.rows.length < 1 ? <p className="mt-2 text-sm text-muted-foreground">Nothing to chart for this query.</p> : (
         <>
           <ResultChart spec={{ type, x: 0, y }} rows={res.rows} xLabel={res.columns[0]} yLabel={res.columns[y]} />
-          <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
+          <details className="mt-1 print:hidden"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
             <div tabIndex={0} role="region" aria-label={`${title} data`} className="max-h-48 overflow-auto"><table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption>
               <thead><tr>{res.columns.map((c) => <th key={c} scope="col" className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
               <tbody>{res.rows.slice(0, 50).map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-2 py-1 tabular-nums">{typeof v === "number" ? fmtN(v) : String(v ?? "")}</td>)}</tr>)}</tbody></table></div>
@@ -54,14 +54,14 @@ export function Dashboard({ title, kpis, charts, version }: { title: string; kpi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
   return (
-    <Card data-testid="auto-dashboard">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <Card data-testid="auto-dashboard" className="print:hidden">
+      <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{title}</h2>
       {!state ? <p className="mt-2 text-sm text-muted-foreground" role="status">Building dashboard…</p> : (
         <>
           <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {state.k.map(({ item, res, err }) => (
-              <div key={item.label} className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">{item.label}</dt>
+              <div key={item.label} className="min-w-0 rounded-lg border border-border p-3">
+                <dt className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{item.label}</dt>
                 <dd className="mt-1 text-xl font-semibold tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</dd>
               </div>
             ))}
@@ -85,7 +85,7 @@ export function PinnedBoard({ pins, version, onRemove }: { pins: { id: string; t
   }, [version, pins.map((p) => p.id).join(",")]);
   if (!rows) return <p className="text-sm text-muted-foreground" role="status">Loading pinned charts…</p>;
   return (
-    <div className="grid gap-4 md:grid-cols-2" data-testid="pinned-board">
+    <div className={`grid gap-4 md:grid-cols-2 ${rows.length > 4 ? "print:grid-cols-3" : "print:grid-cols-2"}`} data-testid="pinned-board">
       {rows.map(({ item, res, err }) => err || !res
         ? <p key={item.id} role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm">“{item.title}” was blocked or failed: {err}</p>
         : <MiniChart key={item.id} title={item.title} res={res} type={item.type} onRemove={() => onRemove(item.id)} />)}

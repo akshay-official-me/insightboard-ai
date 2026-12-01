@@ -11,7 +11,7 @@ for (const w of [360, 1280]) for (const theme of ["light", "dark"]) {
   await p.getByRole("button", { name: "How does monthly revenue change over the year?" }).click();
   await p.getByTestId("result").waitFor();
   await p.getByRole("button", { name: "Explain this result" }).click();
-  await p.getByRole("button", { name: /Pin to dashboard/i }).first().click().catch(() => {});
+  await p.getByRole("button", { name: /Pin to my dashboard/i }).first().click().catch(() => {});
   await p.locator("summary").first().click().catch(() => {});
   await p.addScriptTag({ content: axe });
   const r = await p.evaluate(() => window.axe.run());

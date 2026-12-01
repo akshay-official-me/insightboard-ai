@@ -37,7 +37,7 @@ test("BYOK path: guard rejects bypass SQL from the model; a safe query runs in r
 
 test("a runaway query is stopped after the timeout and the app recovers", async ({ page }) => {
   test.setTimeout(180_000);
-  let sql = "SELECT count(*) AS n FROM sales a, sales b, sales c, sales d WHERE a.units * b.units + c.units > d.units * 1000000 + a.unit_price";
+  let sql = "SELECT count(*) AS n FROM sales a, sales b, sales c, sales d WHERE sqrt(a.units * b.unit_price) + ln(c.units * d.unit_price + 1) + exp(a.units / (b.units + 1.0)) > power(d.units + 1, 3) * 1000";
   await page.route("https://api.openai.com/**", (route) =>
     route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ sql, explanation: "Heavy join." }) } }] } }));
   await page.goto("/");

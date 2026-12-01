@@ -11,6 +11,8 @@ export type QueryResult = { columns: string[]; rows: unknown[][] };
 
 let dbPromise: Promise<AsyncDuckDB> | null = null;
 let currentWorker: Worker | null = null;
+let locked = false; // true once enable_external_access=false is set on the current instance (it cannot be undone)
+let wasmUrl: Promise<string> | null = null;
 const csvStore = new Map<string, string>(); // kept in memory so the DB can be rebuilt after a timeout
 
 async function sha256(buf: ArrayBuffer): Promise<string> {
@@ -39,8 +41,9 @@ export function getDB(): Promise<AsyncDuckDB> {
       const worker = new Worker("/duckdb/duckdb-browser-eh.worker.js");
       currentWorker = worker;
       const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
-      await db.instantiate(await wasmBlobUrl());
+      await db.instantiate(await (wasmUrl ??= wasmBlobUrl().catch((e) => { wasmUrl = null; throw e; })));
       for (const [table, text] of csvStore) await createTable(db, table, text);
+      if (csvStore.size) await lockDown(db);
       return db;
     })();
     dbPromise.catch(() => { dbPromise = null; });
@@ -48,11 +51,21 @@ export function getDB(): Promise<AsyncDuckDB> {
   return dbPromise;
 }
 
+/** Defence in depth behind the SQL guard: once the CSVs are loaded, DuckDB may not touch any file at all. DuckDB cannot undo this, so loading a new CSV rebuilds the instance (see loadCSV). */
+async function lockDown(db: AsyncDuckDB) {
+  const conn = await db.connect();
+  try { await conn.query("SET enable_external_access=false"); locked = true; }
+  catch { /* keep working without the extra layer; the SQL guard still applies */ }
+  finally { await conn.close(); }
+}
+
 /** A stuck query cannot be cancelled inside WASM: kill the worker; the next call re-instantiates and reloads the CSVs. */
-function resetDB() {
+function resetDB(why: Error = new Error(CANCELLED)) {
   currentWorker?.terminate();
   currentWorker = null;
   dbPromise = null;
+  locked = false;
+  [...running].forEach((stop) => stop(why)); // queries on the dead worker would never answer
 }
 
 /** Arrow -> plain JS: bigint/decimal -> number, date/timestamp (epoch ms) -> ISO date text. */
@@ -64,16 +77,31 @@ export function plain(v: unknown, type = ""): unknown {
   return v;
 }
 
+/** Rejecters of the queries that are running right now; cancelQuery() stops them through the same path as the timeout. */
+const running = new Set<(e: Error) => void>();
+export const CANCELLED = "Query cancelled.";
+export const TIMED_OUT = "Query took longer than 15 s and was stopped. Try a simpler question.";
+
+/** Stop every running query: the worker is terminated (WASM cannot interrupt a query) and rebuilt on the next call. Returns how many were running. */
+export function cancelQuery(): number {
+  const n = running.size;
+  if (n) resetDB(new Error(CANCELLED));
+  return n;
+}
+export const isRunning = () => running.size > 0;
+
 export async function runSQL(sql: string): Promise<QueryResult> {
   const g = guardSQL(sql, [...loadedTables]);
   if (!g.ok) throw new Error(g.reason);
   const conn = await (await getDB()).connect();
-  let timedOut = false, timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, rej) => {
-    timer = setTimeout(() => { timedOut = true; resetDB(); rej(new Error("Query took longer than 15 s and was stopped. Try a simpler question.")); }, QUERY_TIMEOUT_MS);
+  let stopped = false, timer: ReturnType<typeof setTimeout> | undefined, stop!: (e: Error) => void;
+  const interrupt = new Promise<never>((_, rej) => {
+    stop = (e) => { stopped = true; rej(e); };
+    running.add(stop);
+    timer = setTimeout(() => resetDB(new Error(TIMED_OUT)), QUERY_TIMEOUT_MS);
   });
-  try { return toResult(await Promise.race([conn.query(withRowLimit(g.sql)), timeout])); }
-  finally { clearTimeout(timer); if (!timedOut) await conn.close(); }
+  try { return toResult(await Promise.race([conn.query(withRowLimit(g.sql)), interrupt])); }
+  finally { clearTimeout(timer); running.delete(stop); if (!stopped) await conn.close(); }
 }
 
 async function createTable(db: AsyncDuckDB, table: string, text: string) {
@@ -88,9 +116,10 @@ async function createTable(db: AsyncDuckDB, table: string, text: string) {
 
 /** Load CSV text as a table (replaces an existing table of the same name) and describe it. */
 export async function loadCSV(table: string, text: string): Promise<Schema> {
-  const db = await getDB();
   csvStore.set(table, text);
-  await createTable(db, table, text);
+  if (locked) resetDB(); // a locked instance cannot read a new CSV: rebuild with every table (the new one included), then lock again
+  const db = await getDB();
+  if (!locked) { await createTable(db, table, text); await lockDown(db); }
   loadedTables.add(table.toLowerCase());
   const d = await runInternal(`DESCRIBE "${table}"`);
   const columns = d.rows.map((r) => ({ name: String(r[0]), type: String(r[1]) }));

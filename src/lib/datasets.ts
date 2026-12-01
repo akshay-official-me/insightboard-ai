@@ -6,6 +6,7 @@ export type Kpi = { label: string; sql: string; fmt?: "money" | "pct" | "int" };
 export type DashChart = { title: string; sql: string; type: "bar" | "line" | "area" };
 export type Dataset = {
   id: string; label: string; description: string; table: string; url: string;
+  measures?: { label: string; expr: string; fmt?: "money" | "pct" | "int" }[];
   recorded: Recorded[]; followUps: (Recorded & { after: string })[]; kpis: Kpi[]; charts: DashChart[];
 };
 
@@ -23,7 +24,7 @@ const salesDashboard = { kpis: [
 export const DATASETS: Dataset[] = [
   {
     id: "sales", label: "Retail sales", description: "288 orders across 4 regions, 2025", table: "sales", url: SAMPLE_URL,
-    recorded: RECORDED, ...salesDashboard,
+    recorded: RECORDED, ...salesDashboard, measures: [{ label: "revenue", expr: "units * unit_price", fmt: "money" }, { label: "units sold", expr: "units", fmt: "int" }],
     followUps: [
       { after: "rev-region", id: "fu-top-region-month", question: "Show monthly revenue for the top region only", sql: `SELECT ${M} AS month, ROUND(SUM(units * unit_price), 2) AS revenue FROM sales WHERE region = (SELECT region FROM sales GROUP BY region ORDER BY SUM(units * unit_price) DESC LIMIT 1) GROUP BY month ORDER BY month`, explanation: "Same revenue measure as before, but filtered to the region that came out on top, month by month." },
       { after: "monthly", id: "fu-best-months", question: "Which 3 months were the best?", sql: `SELECT ${M} AS month, ROUND(SUM(units * unit_price), 2) AS revenue FROM sales GROUP BY month ORDER BY revenue DESC LIMIT 3`, explanation: "The monthly totals from the previous result, sorted high to low, keeping the top three." },
@@ -32,6 +33,7 @@ export const DATASETS: Dataset[] = [
   },
   {
     id: "saas", label: "SaaS metrics", description: "162 rows: MRR, customers and churn by plan and region, Jul 2024 to Dec 2025", table: "saas", url: "/datasets/saas-metrics.csv",
+    measures: [{ label: "MRR", expr: "mrr", fmt: "money" }, { label: "new customers", expr: "new_customers", fmt: "int" }, { label: "churned customers", expr: "churned_customers", fmt: "int" }],
     kpis: [
       { label: "MRR (latest month)", sql: "SELECT SUM(mrr) FROM saas WHERE month = (SELECT MAX(month) FROM saas)", fmt: "money" },
       { label: "Customers (latest month)", sql: "SELECT SUM(customers) FROM saas WHERE month = (SELECT MAX(month) FROM saas)", fmt: "int" },
@@ -56,6 +58,7 @@ export const DATASETS: Dataset[] = [
   },
   {
     id: "marketing", label: "Marketing campaigns", description: "450 rows: daily spend and results for 5 channels, Sep to Nov 2025", table: "marketing", url: "/datasets/marketing-campaigns.csv",
+    measures: [{ label: "revenue", expr: "revenue", fmt: "money" }, { label: "spend", expr: "spend", fmt: "money" }, { label: "conversions", expr: "conversions", fmt: "int" }],
     kpis: [
       { label: "Spend", sql: "SELECT ROUND(SUM(spend), 0) FROM marketing", fmt: "money" },
       { label: "Revenue", sql: "SELECT ROUND(SUM(revenue), 0) FROM marketing", fmt: "money" },

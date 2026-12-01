@@ -4,13 +4,14 @@ import { Button, Card, Badge } from "@/components/kit/ui";
 import { AIModePanel } from "@/components/kit/ai-mode-panel";
 import { ResultChart, downloadChartPNG } from "@/components/result-chart";
 import { Dashboard, PinnedBoard } from "@/components/mini-dashboard";
+import { ChangeCards } from "@/components/change-cards";
 import { ProfilePanel } from "@/components/profile-panel";
 import { useAISettings } from "@/lib/ai-settings";
 import { tableNameFromFile, toCSV } from "@/lib/csv";
 import { chartChoices, suggestChart, type ChartSpec } from "@/lib/chart";
 import { DATASETS, datasetByTable, findRecordedIn, type Dataset } from "@/lib/datasets";
 import { buildAutoDashboard } from "@/lib/autodash";
-import { dropTable, loadCSV, runSQL, type QueryResult } from "@/lib/duck";
+import { cancelQuery, dropTable, loadCSV, runSQL, type QueryResult } from "@/lib/duck";
 import { explainResult } from "@/lib/insights";
 import { explainWithAI, generateSQL, type Schema } from "@/lib/nlsql";
 import { addHistory, loadHistory, persistHistory, type HistoryItem } from "@/lib/history";
@@ -20,6 +21,8 @@ import { addSaved, loadSaved, persistSaved, removeSaved, type SavedQuestion } fr
 type Run = { question: string; sql: string; explanation: string; result: QueryResult; source: "recorded" | "ai" | "sql"; recordedId?: string };
 const MAX_CSV_BYTES = 50 * 1024 * 1024;
 const SQL_PLACEHOLDER = "SELECT region, ROUND(SUM(units * unit_price), 2) AS revenue\nFROM sales\nGROUP BY region\nORDER BY revenue DESC";
+/** Very long names (a 5,000-character CSV header) are clipped for display; the full name stays in the tooltip. */
+const clip = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const TYPE_LABEL: Record<ChartSpec["type"], string> = { bar: "Bar", line: "Line", area: "Area" };
 
 export function InsightBoard() {
@@ -49,6 +52,7 @@ export function InsightBoard() {
   const chartBox = useRef<HTMLDivElement>(null);
   const loading = useRef<Promise<Schema | null> | null>(null);
   const pendingBoard = useRef<Board | null>(null);
+  const token = useRef(0); // bumped by Cancel so a stopped question never shows a late answer
 
   const schema = schemas.find((s) => s.table === active) ?? schemas[0] ?? null;
   const dataset: Dataset | undefined = schema && builtin.includes(schema.table) ? datasetByTable(schema.table) : undefined;
@@ -116,11 +120,15 @@ export function InsightBoard() {
 
   const show = (r: Run) => { setRun(r); setChartType(null); setInsight(null); setAiInsight(""); setFollow(""); };
 
+  /* The Cancel and Run/Ask buttons have different keys on purpose: if React reused one DOM button, the click that cancels would turn it into a submit button and re-run the query. */
+  const cancel = (e: { preventDefault(): void }) => { e.preventDefault(); token.current++; cancelQuery(); setBusy(false); setNotice("Cancelled. Nothing was changed; ask again any time."); };
+
   const ask = async (qText: string, prior?: { question: string; sql: string }) => {
     const text = qText.trim();
     if (!text) return;
     if (ai.mode === "byok" && !ai.config) { setError("Enter your API key above to ask with your own key, or switch back to demo mode."); return; }
-    setError(""); setBusy(true); setQuestion(prior ? "" : text);
+    setError(""); setNotice(""); setBusy(true); setQuestion(prior ? "" : text);
+    const mine = ++token.current;
     try {
       const fresh = !schemas.length;
       const loaded = schemas.length ? schemas : [await loadSample()].filter((x): x is Schema => !!x);
@@ -128,29 +136,36 @@ export function InsightBoard() {
       if (!sc) throw new Error("The sample data could not be loaded. Reload the page and try again.");
       if (ai.config) {
         const a = await generateSQL(ai.config, text, loaded.length > 1 ? loaded : sc, async (sql) => { await runSQL(sql); }, undefined, prior);
-        show({ question: text, ...a, result: await runSQL(a.sql), source: "ai" });
+        const result = await runSQL(a.sql);
+        if (mine !== token.current) return;
+        show({ question: text, ...a, result, source: "ai" });
       } else {
         const ds = datasetByTable(sc.table);
         const isBuiltin = fresh || builtin.includes(sc.table);
         const rec = ds && isBuiltin ? findRecordedIn(ds, text) : undefined;
         if (!rec) throw new Error(ds && isBuiltin ? "Demo mode only answers the recorded questions. Pick one below, or switch to “Use my own key” to ask anything." : "Demo mode only works on the bundled datasets. Add your own API key to ask questions about your CSV, or use the SQL editor.");
-        show({ question: text, sql: rec.sql, explanation: rec.explanation, result: await runSQL(rec.sql), source: "recorded", recordedId: rec.id });
+        const result = await runSQL(rec.sql);
+        if (mine !== token.current) return;
+        show({ question: text, sql: rec.sql, explanation: rec.explanation, result, source: "recorded", recordedId: rec.id });
       }
       remember(text, "question", sc.table);
-    } catch (e) { setError((e as Error).message); setRun(null); }
-    finally { setBusy(false); }
+    } catch (e) { if (mine === token.current) { setError((e as Error).message); setRun(null); } }
+    finally { if (mine === token.current) setBusy(false); }
   };
 
   const runEditor = async () => {
     const sql = sqlText.trim();
     if (!sql) return;
-    setError(""); setBusy(true);
+    setError(""); setNotice(""); setBusy(true);
+    const mine = ++token.current;
     try {
       if (!schemas.length) await loadSample();
-      show({ question: "SQL editor query", sql, explanation: "Your own SQL, run through the same read-only guard as AI-written queries.", result: await runSQL(sql), source: "sql" });
+      const result = await runSQL(sql);
+      if (mine !== token.current) return;
+      show({ question: "SQL editor query", sql, explanation: "Your own SQL, run through the same read-only guard as AI-written queries.", result, source: "sql" });
       remember(sql, "sql", schema?.table ?? "");
-    } catch (e) { setError((e as Error).message); setRun(null); }
-    finally { setBusy(false); }
+    } catch (e) { if (mine === token.current) { setError((e as Error).message); setRun(null); } }
+    finally { if (mine === token.current) setBusy(false); }
   };
 
   const spec = useMemo(() => (run ? suggestChart(run.result.columns, run.result.rows) : null), [run]);
@@ -177,6 +192,7 @@ export function InsightBoard() {
     updateBoard(addPin(board, dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }));
     setNotice("Pinned to My dashboard.");
   };
+  const printDate = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const boardDs = DATASETS.find((d) => d.id === board.dataset);
   const boardReady = board.pins.length > 0 && (boardDs ? schemas.some((s) => s.table === boardDs.table) : board.dataset.startsWith("custom:") && schemas.some((s) => s.table === board.dataset.slice(7)));
   const share = async () => {
@@ -190,9 +206,9 @@ export function InsightBoard() {
   const choices = chartChoices(spec);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px] print:block">
       <div className="min-w-0 space-y-6">
-        <Card>
+        <Card className="print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">1. Your data</h2>
@@ -223,13 +239,15 @@ export function InsightBoard() {
             </ul>
           )}
           {schemas.length > 1 && <p className="mt-2 text-xs text-muted-foreground" data-testid="join-hint">{schemas.length} tables loaded: write a JOIN in the SQL editor, or (with your own key) ask in plain English; the model sees every table’s columns.</p>}
-          {schema && <p className="mt-3 flex flex-wrap gap-1.5">{schema.columns.map((c) => <Badge key={c.name}>{c.name} · {c.type.toLowerCase()}</Badge>)}</p>}
+          {schema && <p className="mt-3 flex flex-wrap gap-1.5">{schema.columns.map((c) => <Badge key={c.name} title={c.name} className="max-w-full break-all">{clip(c.name)} · {c.type.toLowerCase()}</Badge>)}</p>}
           {schema && <details className="mt-3" onToggle={(e) => setProfOpen(e.currentTarget.open)}><summary className="min-h-11 cursor-pointer py-1.5 text-sm font-medium">Data profile: types, missing values, outliers</summary><div className="mt-2">{profOpen && <ProfilePanel key={`${schema.table}:${schema.rowCount}:${version}`} schema={schema} />}</div></details>}
         </Card>
 
+        {schema && <ChangeCards key={`cc:${version}`} schema={schema} measures={dataset?.measures} version={version} />}
+
         {dash && schema && <Dashboard key={`${schema.table}:${dataset?.id ?? "up"}`} title={dash.title} kpis={dash.kpis} charts={dash.charts} version={version} />}
 
-        <Card>
+        <Card className="print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">2. Ask a question</h2>
             <div role="group" aria-label="Mode" className="flex overflow-hidden rounded-lg border border-border text-sm">
@@ -241,13 +259,13 @@ export function InsightBoard() {
             <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
               <label className="sr-only" htmlFor="q">Your question</label>
               <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. Which region earns the most revenue?" className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
-              <Button type="submit" disabled={busy || !question.trim()}>{busy ? "Thinking…" : "Ask"}</Button>
+              {busy ? <Button key="cancel" type="button" variant="outline" onClick={cancel}>Cancel</Button> : <Button key="ask" type="submit" disabled={!question.trim()}>Ask</Button>}
             </form>
           ) : (
             <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); void runEditor(); }}>
               <label className="text-xs text-muted-foreground" htmlFor="sql">One read-only SELECT (or WITH … SELECT) on your loaded tables. Same guard as AI-written SQL: no file functions, no DDL/DML, 1,000 rows, 15 s.</label>
               <textarea id="sql" value={sqlText} onChange={(e) => setSqlText(e.target.value)} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void runEditor(); } }} rows={5} spellCheck={false} placeholder={SQL_PLACEHOLDER} className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs" />
-              <div className="flex flex-wrap items-center gap-2"><Button type="submit" disabled={busy || !sqlText.trim()}>{busy ? "Running…" : "Run SQL"}</Button><span className="text-xs text-muted-foreground">Ctrl/⌘ + Enter</span>
+              <div className="flex flex-wrap items-center gap-2">{busy ? <Button key="cancel" type="button" variant="outline" onClick={cancel}>Cancel</Button> : <Button key="run" type="submit" disabled={!sqlText.trim()}>Run SQL</Button>}{busy && <span className="text-xs text-muted-foreground" role="status">Running…</span>}<span className="text-xs text-muted-foreground">Ctrl/⌘ + Enter</span>
                 {schema && <Button type="button" variant="outline" onClick={() => setSqlText(`SELECT * FROM "${schema.table}" LIMIT 20`)}>Preview {schema.table}</Button>}</div>
             </form>
           )}
@@ -264,7 +282,7 @@ export function InsightBoard() {
         </Card>
 
         {run && (
-          <Card aria-live="polite" data-testid="result">
+          <Card aria-live="polite" data-testid="result" className="print:hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{run.question}</h2>
               <Badge>{run.source === "recorded" ? "Recorded demo run" : run.source === "ai" ? "AI-generated" : "Your SQL"}</Badge>
@@ -318,10 +336,17 @@ export function InsightBoard() {
           </Card>
         )}
 
-        <Card data-testid="my-dashboard">
+        <Card data-testid="my-dashboard" className="print:border-0 print:p-0 print:shadow-none">
+          <div className="hidden print:block" data-testid="print-header">
+            <p className="text-2xl font-bold">InsightBoard report: {boardDs ? boardDs.label : board.dataset.replace("custom:", "")}</p>
+            <p className="mt-1 text-xs" suppressHydrationWarning>{board.pins.length} pinned chart{board.pins.length === 1 ? "" : "s"} · {printDate} · Charts computed locally from the loaded data with DuckDB; no AI wrote any number.</p>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">My dashboard</h2>
-            {board.pins.length > 0 && boardDs && <Button variant="outline" onClick={() => void share()}>Copy share link</Button>}
+            <h2 className="text-lg font-semibold print:hidden">My dashboard</h2>
+            <div className="flex flex-wrap gap-2 print:hidden">
+              {boardReady && <Button variant="outline" onClick={() => window.print()}>Print report</Button>}
+              {board.pins.length > 0 && boardDs && <Button variant="outline" onClick={() => void share()}>Copy share link</Button>}
+            </div>
           </div>
           {board.pins.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Pin any result chart to build your own dashboard. Pins are stored in this browser (SQL only, never data).</p>
             : boardReady ? <div className="mt-3"><PinnedBoard pins={board.pins} version={version} onRemove={(id) => updateBoard(removePin(board, id))} /></div>
@@ -330,7 +355,7 @@ export function InsightBoard() {
         </Card>
       </div>
 
-      <aside className="space-y-6">
+      <aside className="space-y-6 print:hidden">
         <AIModePanel />
         <Card>
           <h2 className="text-lg font-semibold">Saved questions</h2>
