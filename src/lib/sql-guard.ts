@@ -1,52 +1,111 @@
-// Defence in depth for model-written SQL: only a single read-only SELECT/WITH statement is allowed.
-// The query runs in an in-browser DuckDB over the user's own CSV, but the model's output is still untrusted.
-const FORBIDDEN = [
+// Allow-list guard for model-written SQL. The query runs in an in-browser DuckDB over the user's own CSV, but the
+// model's output (and a prompt-injected CSV) is untrusted. Accepted: ONE read-only SELECT/WITH statement that
+// (1) uses only vetted scalar/aggregate/window functions (quoted or not), so no table functions (read_csv, glob,
+// generate_series, duckdb_settings...), no getenv, no repeat/lpad blow-ups, (2) reads only the loaded tables and
+// CTEs (no schema-qualified or system tables), (3) uses no DDL/DML/pragma-style keywords.
+const FORBIDDEN_KEYWORDS = new Set([
   "insert", "update", "delete", "drop", "create", "alter", "attach", "detach", "copy", "pragma", "install", "load",
-  "call", "export", "import", "set", "reset", "truncate", "replace", "merge", "vacuum", "checkpoint", "begin", "commit",
-  "rollback", "use", "execute", "prepare", "force", "summarize",
-];
-const FORBIDDEN_FUNCS = ["read_csv", "read_csv_auto", "read_parquet", "read_json", "read_json_auto", "read_text", "read_blob", "glob", "parquet_scan", "csv_scan", "sniff_csv", "httpfs", "query", "query_table"];
+  "call", "export", "import", "set", "reset", "truncate", "merge", "vacuum", "checkpoint", "begin", "commit",
+  "rollback", "use", "execute", "prepare", "force", "summarize", "describe", "show", "explain", "table", "unnest", "lateral",
+]);
 
-/** Blank out comments and string/identifier literals so keyword checks cannot be fooled by them. */
-export function stripLiterals(sql: string): string {
-  let out = "";
+const ALLOWED_FUNCS = new Set([
+  // aggregates
+  "count", "sum", "avg", "mean", "min", "max", "median", "mode", "stddev", "stddev_samp", "stddev_pop", "variance", "var_samp", "var_pop",
+  "first", "last", "any_value", "string_agg", "group_concat", "array_agg", "approx_count_distinct", "quantile_cont", "quantile_disc", "quantile",
+  "arg_min", "arg_max", "corr", "covar_samp", "covar_pop", "bool_and", "bool_or", "sum_no_overflow", "product", "entropy", "skewness", "kurtosis",
+  // window
+  "row_number", "rank", "dense_rank", "ntile", "lag", "lead", "first_value", "last_value", "nth_value", "percent_rank", "cume_dist",
+  // math
+  "round", "floor", "ceil", "ceiling", "abs", "sqrt", "pow", "power", "ln", "log", "log10", "log2", "exp", "sign", "greatest", "least", "mod", "trunc", "random_never",
+  // null / cast
+  "coalesce", "nullif", "ifnull", "cast", "try_cast", "if",
+  // strings (no repeat / lpad / rpad: unbounded output)
+  "lower", "upper", "length", "len", "strlen", "trim", "ltrim", "rtrim", "substr", "substring", "replace", "concat", "concat_ws", "left", "right",
+  "contains", "starts_with", "ends_with", "split_part", "reverse", "initcap", "regexp_matches", "regexp_replace", "regexp_extract",
+  // dates
+  "date_trunc", "date_part", "date_diff", "datediff", "date_add", "date_sub", "year", "month", "day", "dayofweek", "dayofyear", "dayname", "monthname",
+  "week", "quarter", "hour", "minute", "second", "strftime", "strptime", "make_date", "extract", "today", "now", "epoch", "last_day", "age",
+  // star expressions
+  "columns",
+  // type names that take (n,m)
+  "decimal", "numeric", "varchar", "char", "timestamp", "time", "float", "double", "integer", "bigint", "date",
+]);
+
+// Words after which "(" is SQL syntax, not a function call.
+const PAREN_OK = new Set([
+  "in", "over", "as", "from", "join", "where", "on", "and", "or", "not", "exists", "select", "by", "when", "then", "else", "case", "between", "using",
+  "filter", "group", "having", "union", "intersect", "except", "all", "distinct", "limit", "offset", "materialized", "within", "like", "ilike", "is",
+  "any", "some", "rows", "exclude", "with", "recursive", "values", "interval", "end", "asc", "desc", "nulls", "first_never", "cross", "inner", "left_never",
+]);
+const SYSTEM_PREFIX = /^(duckdb_|pragma_|information_schema|pg_|sqlite_)/i;
+
+type Tok = { t: "id" | "qid" | "str" | "num" | "op"; v: string };
+
+/** Tokenise; comments dropped; string contents discarded; quoted identifiers keep their name. */
+export function tokenize(sql: string): Tok[] {
+  const out: Tok[] = [];
   let i = 0;
   while (i < sql.length) {
     const c = sql[i], n = sql[i + 1];
-    if (c === "-" && n === "-") { while (i < sql.length && sql[i] !== "\n") i++; out += " "; continue; }
-    if (c === "/" && n === "*") { const e = sql.indexOf("*/", i + 2); if (e < 0) throw new Error("Unterminated comment"); i = e + 2; out += " "; continue; }
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === "-" && n === "-") { while (i < sql.length && sql[i] !== "\n") i++; continue; }
+    if (c === "/" && n === "*") { const e = sql.indexOf("*/", i + 2); if (e < 0) throw new Error("Unterminated comment"); i = e + 2; continue; }
     if (c === "'" || c === '"') {
-      let j = i + 1;
+      let j = i + 1, v = "";
       for (;;) {
         if (j >= sql.length) throw new Error("Unterminated quoted text");
-        if (sql[j] === c) { if (sql[j + 1] === c) { j += 2; continue; } break; }
-        j++;
+        if (sql[j] === c) { if (sql[j + 1] === c) { v += c; j += 2; continue; } break; }
+        v += sql[j++];
       }
-      out += c === "'" ? "''" : '"x"';
-      i = j + 1;
-      continue;
+      out.push({ t: c === "'" ? "str" : "qid", v: c === "'" ? "" : v });
+      i = j + 1; continue;
     }
-    out += c; i++;
+    const num = /^(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?/.exec(sql.slice(i));
+    if (num) { out.push({ t: "num", v: num[0] }); i += num[0].length; continue; }
+    const id = /^[A-Za-z_][A-Za-z0-9_$]*/.exec(sql.slice(i));
+    if (id) { out.push({ t: "id", v: id[0].toLowerCase() }); i += id[0].length; continue; }
+    out.push({ t: "op", v: c }); i++;
   }
   return out;
 }
 
 export type GuardResult = { ok: true; sql: string } | { ok: false; reason: string };
+const fail = (reason: string): GuardResult => ({ ok: false, reason });
 
-export function guardSQL(input: string): GuardResult {
+/** `tables`: names of the loaded tables; when given, FROM/JOIN may only reference these (or CTEs). */
+export function guardSQL(input: string, tables?: string[]): GuardResult {
   const raw = input.trim().replace(/;+\s*$/, "").trim();
-  if (!raw) return { ok: false, reason: "Empty query." };
-  let clean: string;
-  try { clean = stripLiterals(raw); } catch (e) { return { ok: false, reason: (e as Error).message }; }
-  if (clean.includes(";")) return { ok: false, reason: "Only one statement is allowed." };
-  const lower = clean.toLowerCase();
-  if (!/^\s*(select|with|from)\b/.test(lower)) return { ok: false, reason: "Only SELECT queries are allowed." };
-  const words = lower.match(/[a-z_][a-z0-9_]*/g) ?? [];
-  for (const w of words) {
-    if (FORBIDDEN.includes(w)) return { ok: false, reason: `Keyword "${w.toUpperCase()}" is not allowed (read-only).` };
-    if (FORBIDDEN_FUNCS.includes(w)) return { ok: false, reason: `"${w}" is not allowed: queries may only read the loaded table.` };
+  if (!raw) return fail("Empty query.");
+  let toks: Tok[];
+  try { toks = tokenize(raw); } catch (e) { return fail((e as Error).message); }
+  if (toks.some((t) => t.t === "op" && t.v === ";")) return fail("Only one statement is allowed.");
+  const first = toks[0];
+  if (!first || first.t !== "id" || !["select", "with", "from"].includes(first.v)) return fail("Only SELECT queries are allowed.");
+  const allowedTables = tables ? new Set(tables.map((t) => t.toLowerCase())) : null;
+  const ctes = new Set<string>();
+  for (let i = 0; i < toks.length - 1; i++) {
+    const t = toks[i];
+    if ((t.t === "id" || t.t === "qid") && toks[i + 1].v === "as" && toks[i + 2]?.v === "(") ctes.add(t.v.toLowerCase());
   }
-  if (/\bfrom\s+'/.test(lower) || /\bfrom\s+"x"\s*\./.test(lower)) return { ok: false, reason: "Reading files directly is not allowed." };
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i], nx = toks[i + 1], name = t.v.toLowerCase();
+    if (t.t === "id" && FORBIDDEN_KEYWORDS.has(name)) return fail(`Keyword "${name.toUpperCase()}" is not allowed (read-only).`);
+    if ((t.t === "id" || t.t === "qid") && SYSTEM_PREFIX.test(name)) return fail(`"${t.v}" is a system object and is not allowed.`);
+    if ((t.t === "id" || t.t === "qid") && nx && nx.t === "op" && nx.v === "(") {
+      if (t.t === "id" && PAREN_OK.has(name)) continue;
+      if (!ALLOWED_FUNCS.has(name)) return fail(`Function "${t.v}" is not allowed. Only standard aggregate, math, string and date functions can be used.`);
+    }
+    if (t.t === "id" && (name === "from" || name === "join") && nx) {
+      if (nx.t === "str") return fail("Reading files directly is not allowed.");
+      if (nx.t === "op" && nx.v === "(") continue; // subquery (a function call is caught above)
+      if (nx.t === "id" || nx.t === "qid") {
+        if (toks[i + 2]?.v === "." ) return fail("Schema-qualified tables are not allowed.");
+        if (toks[i + 2]?.v === "(") continue;
+        if (allowedTables && !allowedTables.has(nx.v.toLowerCase()) && !ctes.has(nx.v.toLowerCase())) return fail(`Unknown table "${nx.v}". Use ${[...allowedTables].join(", ")}.`);
+      }
+    }
+  }
   return { ok: true, sql: raw };
 }
 
