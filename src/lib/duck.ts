@@ -1,0 +1,82 @@
+"use client";
+// DuckDB-WASM, self-hosted from /duckdb (copied from node_modules by scripts/prepare-duckdb.mjs; no CDN).
+import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
+import { guardSQL, withRowLimit } from "./sql-guard";
+import type { Schema } from "./nlsql";
+
+export type QueryResult = { columns: string[]; rows: unknown[][] };
+
+let dbPromise: Promise<AsyncDuckDB> | null = null;
+
+async function wasmBlobUrl(): Promise<string> {
+  const m = (await (await fetch("/duckdb/manifest.json")).json()) as { parts: string[] };
+  const bufs = await Promise.all(m.parts.map(async (p) => {
+    const r = await fetch(`/duckdb/${p}`);
+    if (!r.ok) throw new Error(`Failed to load ${p}`);
+    return r.arrayBuffer();
+  }));
+  return URL.createObjectURL(new Blob(bufs, { type: "application/wasm" }));
+}
+
+export function getDB(): Promise<AsyncDuckDB> {
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      const duckdb = await import("@duckdb/duckdb-wasm");
+      const worker = new Worker("/duckdb/duckdb-browser-eh.worker.js");
+      const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
+      await db.instantiate(await wasmBlobUrl());
+      return db;
+    })();
+    dbPromise.catch(() => { dbPromise = null; });
+  }
+  return dbPromise;
+}
+
+/** Arrow -> plain JS: bigint/decimal -> number, date/timestamp (epoch ms) -> ISO date text. */
+export function plain(v: unknown, type = ""): unknown {
+  if (typeof v === "bigint") return Number(v);
+  if (typeof v === "number" && /Date|Timestamp/.test(type)) return new Date(v).toISOString().slice(0, type.includes("Timestamp") ? 19 : 10);
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (v && typeof v === "object") { const s = String(v); return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : s; }
+  return v;
+}
+
+export async function runSQL(sql: string): Promise<QueryResult> {
+  const g = guardSQL(sql);
+  if (!g.ok) throw new Error(g.reason);
+  const conn = await (await getDB()).connect();
+  try {
+    const t = await conn.query(withRowLimit(g.sql));
+    return toResult(t);
+  } finally { await conn.close(); }
+}
+
+/** Load CSV text as a table (replaces an existing table of the same name) and describe it. */
+export async function loadCSV(table: string, text: string): Promise<Schema> {
+  const db = await getDB();
+  const file = `${table}.csv`;
+  await db.registerFileText(file, text);
+  const conn = await db.connect();
+  try {
+    await conn.query(`DROP TABLE IF EXISTS "${table}"`);
+    await conn.query(`CREATE TABLE "${table}" AS SELECT * FROM read_csv_auto('${file}', header=true, sample_size=-1)`);
+  } finally { await conn.close(); }
+  const d = await runInternal(`DESCRIBE "${table}"`);
+  const columns = d.rows.map((r) => ({ name: String(r[0]), type: String(r[1]) }));
+  const sample = (await runInternal(`SELECT * FROM "${table}" LIMIT 3`)).rows;
+  const n = (await runInternal(`SELECT COUNT(*) FROM "${table}"`)).rows[0][0];
+  return { table, columns, sample, rowCount: Number(n) };
+}
+
+async function runInternal(sql: string): Promise<QueryResult> {
+  const conn = await (await getDB()).connect();
+  try {
+    const t = await conn.query(sql);
+    return toResult(t);
+  } finally { await conn.close(); }
+}
+
+function toResult(t: { schema: { fields: { name: string; type: unknown }[] }; toArray(): unknown[] }): QueryResult {
+  const fields = t.schema.fields;
+  return { columns: fields.map((f) => f.name), rows: t.toArray().map((r) => fields.map((f) => plain((r as Record<string, unknown>)[f.name], String(f.type)))) };
+}

@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.env*
+.wrangler
+test-results
+playwright-report
+*.token
+public/duckdb
