@@ -55,12 +55,12 @@ export function Dashboard({ title, kpis, charts, version }: { title: string; kpi
   }, [version]);
   return (
     <Card data-testid="auto-dashboard" className="print:hidden">
-      <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{title}</h2>
+      <h2 className="text-2xl [overflow-wrap:anywhere]">{title}</h2>
       {!state ? <p className="mt-2 text-sm text-muted-foreground" role="status">Building dashboard…</p> : (
         <>
-          <dl className={`mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 ${state.k.length > 4 ? "lg:grid-cols-5" : state.k.length === 4 ? "lg:grid-cols-4" : ""}`}>
+          <dl className={`mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 ${state.k.length > 4 ? "lg:grid-cols-5" : state.k.length === 4 ? "lg:grid-cols-4" : ""}`}>
             {state.k.map(({ item, res, err }) => (
-              <div key={item.label} className="min-w-0 rounded-lg border border-border border-l-2 border-l-signal bg-background/40 p-3">
+              <div key={item.label} className="min-w-0 border-t-2 border-foreground pt-2">
                 <dt className="kicker [overflow-wrap:anywhere]">{item.label}</dt>
                 <dd className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</dd>
               </div>

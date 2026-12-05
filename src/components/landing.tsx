@@ -28,9 +28,9 @@ export function Landing() {
     <>
       <ShareRedirect />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-      <header className="border-b-2 border-foreground/80">
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="flex min-h-11 items-center gap-3"><Logo /><span className="font-display text-xl font-semibold tracking-tight">InsightBoard AI</span></Link>
+          <Link href="/" className="flex min-h-11 items-center gap-3"><Logo /><span className="font-display text-xl font-extrabold tracking-tight">InsightBoard AI</span></Link>
           <nav aria-label="Site" className="flex items-center gap-1 sm:gap-2">
             <a href="#features" className="hidden min-h-11 items-center px-3 text-sm hover:underline md:inline-flex">Features</a>
             <a href="#pricing" className="hidden min-h-11 items-center px-3 text-sm hover:underline md:inline-flex">Pricing</a>
@@ -42,26 +42,26 @@ export function Landing() {
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Hero />
-        <section id="features" aria-labelledby="f-h" className="scroll-mt-4 py-10">
-          <p className="kicker">What is inside</p><h2 id="f-h" className="mt-1 font-display text-3xl font-semibold tracking-tight">A full analytics workspace, not a chat box</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{FEATURES.map((f) => (
-            <li key={f.t} className="folio rounded-lg border border-border bg-card p-5"><Glyph name={f.icon} size={22} className="text-signal" /><h3 className="mt-3 font-display text-lg font-semibold">{f.t}</h3><p className="mt-1 text-sm text-muted-foreground">{f.d}</p></li>))}</ul>
+        <section id="features" aria-labelledby="f-h" className="scroll-mt-4 py-12">
+          <p className="kicker">Contents</p><h2 id="f-h" className="mt-2 max-w-2xl text-4xl leading-[1.05] sm:text-5xl">A whole analytics workspace, bound like a notebook</h2>
+          <ol className="cell mt-8 divide-y divide-border px-4 sm:px-7">{FEATURES.map((f, i) => (
+            <li key={f.t} className="grid gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_1.3fr] md:items-baseline"><span aria-hidden="true" className="kicker">{String(i + 1).padStart(2, "0")}</span><h3 className="flex items-center gap-3 text-xl font-bold"><Glyph name={f.icon} size={20} className="shrink-0 text-signal" />{f.t}</h3><p className="text-sm leading-relaxed text-muted-foreground">{f.d}</p></li>))}</ol>
         </section>
-        <section aria-labelledby="h-h" className="py-10">
-          <h2 id="h-h" className="font-display text-3xl font-semibold tracking-tight">From question to shared answer in three steps</h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">{STEPS.map(([t, d], i) => (<li key={t} className="rounded-lg border border-border p-5"><span className="font-mono text-sm text-signal">0{i + 1}</span><h3 className="mt-1 font-display text-lg font-semibold">{t}</h3><p className="mt-1 text-sm text-muted-foreground">{d}</p></li>))}</ol>
+        <section aria-labelledby="h-h" className="py-12">
+          <h2 id="h-h" className="text-4xl leading-[1.05]">From question to shared answer in three steps</h2>
+          <ol className="mt-8 grid gap-6 md:grid-cols-3">{STEPS.map(([t, d], i) => (<li key={t} className="relative border-t-2 border-foreground pt-4"><span aria-hidden="true" className="font-mono text-sm text-signal">[{i + 1}]</span><h3 className="mt-2 text-2xl font-bold">{t}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{d}</p></li>))}</ol>
         </section>
-        <section id="pricing" aria-labelledby="p-h" className="scroll-mt-4 py-10">
-          <p className="kicker">Demo pricing · nothing is charged</p><h2 id="p-h" className="mt-1 font-display text-3xl font-semibold tracking-tight">Plans for one analyst or a whole team</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-3">{PLANS.map((p) => (
-            <li key={p.id} className="folio flex flex-col rounded-lg border border-border bg-card p-5"><h3 className="font-display text-xl font-semibold">{p.id}</h3><p className="mt-1 font-display text-4xl font-semibold">{p.price}<span className="text-sm font-normal text-muted-foreground"> /seat/mo</span></p><p className="text-xs text-muted-foreground">{p.blurb}</p>
-              <ul className="mt-3 flex-1 space-y-1 text-sm">{p.feats.map((x) => <li key={x}>✓ {x}</li>)}</ul></li>))}</ul>
+        <section id="pricing" aria-labelledby="p-h" className="scroll-mt-4 py-12">
+          <p className="kicker">Demo pricing · nothing is charged</p><h2 id="p-h" className="mt-2 text-4xl leading-[1.05]">Plans for one analyst or a whole team</h2>
+          <ul className="cell mt-8 grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">{PLANS.map((p) => (
+            <li key={p.id} className="flex flex-col p-6"><h3 className="text-xl font-bold">{p.id}</h3><p className="mt-3 text-5xl font-extrabold tracking-tight">{p.price}<span className="text-sm font-normal tracking-normal text-muted-foreground"> /seat/mo</span></p><p className="mt-2 text-sm text-muted-foreground">{p.blurb}</p>
+              <ul className="mt-4 flex-1 divide-y divide-dotted divide-border border-t border-border text-sm">{p.feats.map((x) => <li key={x} className="py-2">{x}</li>)}</ul></li>))}</ul>
         </section>
         <section id="faq" aria-labelledby="q-h" className="scroll-mt-4 py-10">
-          <h2 id="q-h" className="font-display text-3xl font-semibold tracking-tight">Questions people ask</h2>
-          <div className="mt-4 divide-y divide-border rounded-lg border border-border">{FAQ.map(([q, a]) => (<details key={q} className="group px-4"><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-3 font-medium">{q}<Glyph name="down" className="shrink-0 transition-transform group-open:rotate-180" /></summary><p className="pb-4 text-sm text-muted-foreground">{a}</p></details>))}</div>
+          <h2 id="q-h" className="text-4xl">Questions people ask</h2>
+          <div className="cell mt-6 divide-y divide-border">{FAQ.map(([q, a]) => (<details key={q} className="group px-4"><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-3 font-medium">{q}<Glyph name="down" className="shrink-0 transition-transform group-open:rotate-180" /></summary><p className="pb-4 text-sm text-muted-foreground">{a}</p></details>))}</div>
         </section>
-        <section className="my-10 rounded-lg border-2 border-foreground/80 bg-card p-8 text-center"><h2 className="font-display text-3xl font-semibold tracking-tight">See it with a sample company’s numbers</h2><p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">One click signs you in to a sample workspace with seeded history, a team, alerts and dashboards. No account, no card.</p><div className="mt-5 flex justify-center"><DemoButton /></div></section>
+        <section className="cell my-12 px-6 py-12 text-center"><h2 className="text-4xl leading-[1.05]">See it with a sample company’s numbers</h2><p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">One click signs you in to a sample workspace with seeded history, a team, alerts and dashboards. No account, no card.</p><div className="mt-5 flex justify-center"><DemoButton /></div></section>
       </main>
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">Built by Akshay Kumar — available for freelance AI &amp; full-stack projects. Open-source (MIT) portfolio demo. All data shown is sample data. <a className="inline-flex min-h-11 min-w-11 items-center underline" href="https://github.com/akshay-official-me/insightboard-ai" target="_blank" rel="noopener noreferrer">Source on GitHub</a></footer>
     </>

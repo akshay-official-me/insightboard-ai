@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Schibsted_Grotesk, DM_Mono } from "next/font/google";
 import { AISettingsProvider } from "@/lib/ai-settings";
 import { WorkspaceProvider } from "@/lib/workspace";
 import { themeInitScript } from "@/components/kit/theme-toggle";
 import "./globals.css";
 
-const display = Fraunces({ variable: "--f-display", subsets: ["latin"], axes: ["opsz"] });
-const body = Hanken_Grotesk({ variable: "--f-body", subsets: ["latin"] });
-const code = JetBrains_Mono({ variable: "--f-code", subsets: ["latin"] });
+const display = Schibsted_Grotesk({ variable: "--f-display", subsets: ["latin"] });
+const body = Schibsted_Grotesk({ variable: "--f-body", subsets: ["latin"] });
+const code = DM_Mono({ variable: "--f-code", subsets: ["latin"], weight: ["400", "500"] });
 
 const SITE = "https://insightboard-ai.pages.dev";
 const TITLE = "InsightBoard AI: AI data analyst that answers questions in plain English";
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
 };
 
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4efe4" }, { media: "(prefers-color-scheme: dark)", color: "#080c18" }] };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f2ee" }, { media: "(prefers-color-scheme: dark)", color: "#15101c" }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

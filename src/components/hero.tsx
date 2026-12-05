@@ -1,54 +1,62 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DemoButton } from "@/components/demo-button";
 import { IconLock, IconSpark, IconUpload } from "@/components/kit/icons";
 
-const BARS = [34, 46, 41, 58, 52, 74, 66, 92];
-/** Decorative, animated "answer" illustration: bars grow, the trend line draws, one bar is called out. */
-function AnswerArt() {
-  const W = 420, H = 220, L = 12, B = 24, step = (W - L * 2) / BARS.length;
-  const pts = BARS.map((h, i) => `${L + i * step + step / 2},${H - B - h * 1.7}`);
+/** Revenue per region, computed from the bundled sample CSV when the site is built, so the picture never invents a number. */
+function regionRevenue(): { region: string; revenue: number }[] {
+  const [head, ...lines] = readFileSync(join(process.cwd(), "public", "sample-sales.csv"), "utf8").trim().split(/\r?\n/);
+  const col = (n: string) => head.split(",").indexOf(n);
+  const totals = new Map<string, number>();
+  for (const l of lines) { const c = l.split(","); totals.set(c[col("region")], (totals.get(c[col("region")]) ?? 0) + Number(c[col("units")]) * Number(c[col("unit_price")])); }
+  return [...totals].map(([region, revenue]) => ({ region, revenue })).sort((a, b) => b.revenue - a.revenue);
+}
+const money = (v: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(v);
+
+function NotebookArt() {
+  const rows = regionRevenue();
+  const top = rows[0];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Illustration: a bar chart growing month by month with the latest bar highlighted">
-      <g stroke="var(--chart-grid)">{[0, 1, 2, 3].map((i) => <path key={i} d={`M${L} ${H - B - i * 50}H${W - L}`} />)}</g>
-      <path d={`M${L} ${H - B}H${W - L}`} stroke="var(--foreground)" strokeWidth="1.6" />
-      {BARS.map((h, i) => (
-        <rect key={i} className="bar-grow" style={{ animationDelay: `${i * 70}ms` }} x={L + i * step + step * 0.18} width={step * 0.64} y={H - B - h * 1.7} height={h * 1.7} fill={i === BARS.length - 1 ? "var(--signal)" : "var(--primary)"} opacity={i === BARS.length - 1 ? 1 : 0.88} />
-      ))}
-      <polyline className="line-draw" style={{ "--len": 520 } as React.CSSProperties} points={pts.join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
-      <g className="rise rise-3" style={{ animationDelay: "900ms" }}>
-        <rect x={L + 4} y={6} width={172} height={36} rx={3} fill="var(--card)" stroke="var(--foreground)" />
-        <text x={L + 14} y={21} fontSize="9.5" letterSpacing="1.2" fill="var(--muted-foreground)" fontFamily="var(--f-code), monospace">REVENUE · LATEST</text>
-        <text x={L + 14} y={36} fontSize="12.5" fontWeight="700" fill="var(--signal)" fontFamily="var(--f-code), monospace">+24% vs prior month</text>
-      </g>
-    </svg>
+    <figure className="relative min-w-0" aria-label={`Preview of an answer on the sample data: ${top.region} has the highest revenue, ${money(top.revenue)}`}>
+      <div aria-hidden="true" className="cell absolute inset-0 translate-x-2 translate-y-2 rotate-[1.6deg]" />
+      <div className="cell ruled relative py-5 pl-14 pr-4 sm:pl-16 sm:pr-6">
+        <span aria-hidden="true" className="absolute left-3 top-6 font-mono text-sm text-signal">[1]</span>
+        <p className="text-sm text-muted-foreground">Which region earns the most revenue?</p>
+        <p className="mt-2 text-2xl font-bold leading-snug tracking-tight sm:text-3xl"><span className="hl">{top.region}</span> has the highest revenue: {money(top.revenue)}.</p>
+        <ul className="mt-5 space-y-2.5">{rows.map((r, i) => (
+          <li key={r.region} className="grid grid-cols-[3.5rem_1fr_4.5rem] items-center gap-2 text-sm">
+            <span>{r.region}</span>
+            <span aria-hidden="true" className="h-5"><span className={`bar-x block h-full rounded-r ${i === 0 ? "bg-signal" : "bg-primary"}`} style={{ width: `${(r.revenue / top.revenue) * 100}%`, animationDelay: `${250 + i * 110}ms` }} /></span>
+            <span className="text-right font-mono text-xs">{money(r.revenue)}</span>
+          </li>))}</ul>
+        <pre className="mt-5 whitespace-pre-wrap rounded-lg bg-muted p-3 text-[11px] leading-relaxed">SELECT region, SUM(units * unit_price) AS revenue{"\n"}FROM sales GROUP BY region ORDER BY revenue DESC</pre>
+        <figcaption className="kicker mt-3">Preview · computed from the bundled synthetic sample</figcaption>
+      </div>
+    </figure>
   );
 }
 
 const FACTS = [
-  { icon: IconUpload, k: "0 bytes", v: "of your data leave the tab" },
+  { icon: IconUpload, k: "No upload", v: "your CSV is queried inside the tab" },
   { icon: IconLock, k: "Read-only", v: "SQL guard on every query" },
   { icon: IconSpark, k: "DuckDB", v: "runs the numbers, never the AI" },
 ];
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-h" className="relative mb-8 print:hidden">
-      <div className="graph-paper pointer-events-none absolute inset-x-0 -top-4 h-72" aria-hidden />
-      <div className="relative grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
-        <div>
-          <p className="kicker rise">Sample workspace · Harbourline Supply Co.</p>
-          <h1 id="hero-h" className="rise rise-2 mt-3 font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-            Ask the numbers.<br /><span className="italic text-signal">Get the answer,</span> the chart and the SQL.
-          </h1>
-          <p className="rise rise-3 mt-4 max-w-xl text-base text-muted-foreground">
-            Drop in a CSV or open a sample set, type a question in plain English, and see exactly how the answer was computed. Everything runs in your browser with DuckDB, so there is no report queue and no upload.
-          </p>
-          <div className="rise rise-3 mt-6 flex flex-wrap items-center gap-3"><DemoButton /><a href="#features" className="inline-flex min-h-11 items-center rounded-lg border border-foreground/25 bg-card px-4 text-sm font-medium hover:bg-muted">See what is inside</a></div>
+    <section aria-labelledby="hero-h" className="mb-8 pt-4 print:hidden sm:pt-10">
+      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+        <div className="min-w-0">
+          <p className="kicker lift">A notebook for questions about your data</p>
+          <h1 id="hero-h" className="lift mt-4 text-5xl leading-[0.98] tracking-[-0.04em] sm:text-7xl">Ask the numbers. Keep the <span className="hl">answer</span>.</h1>
+          <p className="lift mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Type a question in plain English. You get one clear sentence, the chart behind it and the exact SQL, all computed in your browser with DuckDB.</p>
+          <div className="mt-7 flex flex-wrap items-center gap-3"><DemoButton /><a href="#features" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">Read the contents</a></div>
         </div>
-        <div className="rise rise-3 rounded-lg border border-border bg-card p-3 sm:p-4"><AnswerArt /></div>
+        <NotebookArt />
       </div>
-      <ul className="relative mt-6 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+      <ul className="mt-14 grid gap-5 sm:grid-cols-3">
         {FACTS.map(({ icon: I, k, v }) => (
-          <li key={k} className="flex items-center gap-3 bg-card px-4 py-3"><I className="shrink-0 text-signal" /><p className="text-sm"><span className="font-mono font-semibold">{k}</span> <span className="text-muted-foreground">{v}</span></p></li>
+          <li key={k} className="flex items-start gap-3 border-t-2 border-foreground pt-3"><I className="mt-0.5 shrink-0 text-signal" /><p className="text-sm"><span className="block text-lg font-bold">{k}</span><span className="text-muted-foreground">{v}</span></p></li>
         ))}
       </ul>
     </section>

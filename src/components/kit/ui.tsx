@@ -16,7 +16,7 @@ export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttri
   );
 }
 export function Card({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...p} className={cn("folio rise min-w-0 rounded-lg border border-border border-t-2 bg-card p-5", className)} />;
+  return <div {...p} className={cn("cell rise min-w-0 p-4 sm:p-6", className)} />;
 }
 export function Badge({ className, ...p }: HTMLAttributes<HTMLSpanElement>) {
   return <span {...p} className={cn("inline-flex items-center rounded-sm border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground", className)} />;

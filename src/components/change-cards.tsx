@@ -22,7 +22,7 @@ export function ChangeCards({ schema, measures, version }: { schema: Schema; mea
   return (
     <Card data-testid="change-cards" className="print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">What changed, and why</h2>
+        <h2 className="text-2xl">What changed, and why</h2>
         <Badge>Computed from your data, not AI-written</Badge>
       </div>
       {!state ? <p className="mt-2 text-sm text-muted-foreground" role="status">Looking for changes in {schema.table}…</p>
@@ -30,10 +30,11 @@ export function ChangeCards({ schema, measures, version }: { schema: Schema; mea
         : state.cards.length === 0 ? <p className="mt-2 text-sm text-muted-foreground" data-testid="change-empty">{hasTime ? "Not enough history: this needs at least two months of dates and a numeric column to compare." : "No date column found, so there is nothing to compare over time."}</p>
         : (
           <>
-            <ul className={`mt-3 grid gap-3 ${state.cards.length === 1 ? "" : state.cards.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+            <ul className={`mt-4 grid gap-5 ${state.cards.length === 1 ? "" : state.cards.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
               {state.cards.map((c) => (
-                <li key={c.measure} className="min-w-0 rounded-lg border border-border p-3 text-sm">
-                  <p className="font-medium [overflow-wrap:anywhere]"><span aria-hidden className={c.direction === "up" ? "text-accent" : c.direction === "down" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}>{ARROW[c.direction]} </span>{c.headline}</p>
+                <li key={c.measure} className="lift min-w-0 border-t-2 border-foreground pt-3 text-sm">
+                  <p aria-hidden className={`mb-1 font-mono text-2xl leading-none ${c.direction === "down" ? "text-signal" : "text-accent"}`}>{ARROW[c.direction]}</p>
+                  <p className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{c.headline}</p>
                   <p className="mt-1 text-muted-foreground [overflow-wrap:anywhere]">{c.detail}</p>
                   <p className="mt-1 text-xs text-muted-foreground tabular-nums">{c.previous} → {c.current}</p>
                 </li>

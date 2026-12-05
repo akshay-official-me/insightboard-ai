@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, Card, Badge } from "@/components/kit/ui";
+import { Button, Card } from "@/components/kit/ui";
 import { Glyph } from "@/components/kit/glyph";
 import { ErrorBox, PageHeader, Skeleton, inputCls } from "@/components/kit/primitives";
 import { ResultChart, downloadChartPNG } from "@/components/result-chart";
@@ -12,7 +12,7 @@ import { toCSV } from "@/lib/csv";
 import { chartChoices, suggestChart, type ChartSpec } from "@/lib/chart";
 import { DATASETS, datasetByTable, findRecordedIn } from "@/lib/datasets";
 import { cancelQuery, runSQL, type QueryResult } from "@/lib/duck";
-import { explainResult } from "@/lib/insights";
+import { explainResult, headline } from "@/lib/insights";
 import { explainWithAI, generateSQL } from "@/lib/nlsql";
 import { scoreConfidence } from "@/lib/confidence";
 import { extractSources } from "@/lib/sources";
@@ -42,12 +42,14 @@ export function AskPage() {
   const [editSql, setEditSql] = useState("");
   const [streamed, setStreamed] = useState(false);
   const [why, setWhy] = useState(false);
+  const [past, setPast] = useState<Run[]>([]);
+  const last = useRef<Run | null>(null);
   const token = useRef(0);
   const chartBox = useRef<HTMLDivElement>(null);
   const auto = useRef(false);
   const { schema, schemas, dataset } = w;
 
-  const show = (r: Run) => { setRun(r); setChartType(null); setInsight(null); setAiInsight(""); setFollow(""); setEditing(false); setStreamed(false); setWhy(false); };
+  const show = (r: Run) => { const p = last.current; if (p && p.question !== r.question) setPast((l) => [...l.filter((x) => x.question !== p.question && x.question !== r.question), p].slice(-6)); else setPast((l) => l.filter((x) => x.question !== r.question)); last.current = r; setRun(r); setChartType(null); setInsight(null); setAiInsight(""); setFollow(""); setEditing(false); setStreamed(false); setWhy(false); };
   const cancel = (e: { preventDefault(): void }) => { e.preventDefault(); token.current++; cancelQuery(); setBusy(false); w.toast("Cancelled. Nothing was changed.", "info"); };
 
   const ask = useCallback(async (qText: string, prior?: { question: string; sql: string }) => {
@@ -129,13 +131,14 @@ export function AskPage() {
   };
   const pin = () => { if (!run || !shownSpec) return; w.pin(dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }); w.toast("Pinned to Dashboards."); setNote("Pinned to Dashboards."); };
 
-  return (
-    <>
-      <PageHeader title="Ask" lede="Ask in plain English or write SQL. Every answer shows the exact query, what it read and how sure we are." actions={<Link href="/app/data/" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-4 text-sm font-medium hover:bg-muted"><Glyph name="data" />{schema ? `${schema.table} · ${schema.rowCount.toLocaleString("en")} rows` : "Choose data"}</Link>} />
-      <div className="space-y-6">
-        <Card>
+  const head = run ? headline(run.result.columns, run.result.rows) : null;
+  const questionList = (
+    <ol className="mt-1 divide-y divide-border border-y border-border">{recorded.map((r, i) => <li key={r.id}><button disabled={busy} onClick={() => void ask(r.question)} className="group flex min-h-11 w-full items-center gap-3 py-2 text-left text-[15px] font-medium hover:text-signal disabled:opacity-50"><span aria-hidden="true" className="kicker w-5">{String(i + 1).padStart(2, "0")}</span><span className="min-w-0 flex-1">{r.question}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></button></li>)}</ol>
+  );
+  const composer = (
+    <Card className="ruled !pl-14 sm:!pl-16">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold">Your question</h2>
+            <h2 className="text-2xl">{run ? "Ask the next one" : "Your question"}</h2>
             <div role="group" aria-label="Mode" className="flex overflow-hidden rounded-lg border border-border text-sm">
               <button className={`min-h-11 px-3 ${mode === "ask" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>Ask in English</button>
               <button className={`min-h-11 border-l border-border px-3 ${mode === "sql" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`} aria-pressed={mode === "sql"} onClick={() => setMode("sql")}>SQL editor</button>
@@ -156,55 +159,80 @@ export function AskPage() {
                 {schema && <Button type="button" variant="outline" onClick={() => setSqlText(`SELECT * FROM "${schema.table}" LIMIT 20`)}>Preview {schema.table}</Button>}</div>
             </form>
           )}
-          {showRecorded && (
-            <div className="mt-3"><p className="text-xs text-muted-foreground">Demo mode: recorded questions on the {(dataset ?? DATASETS[0]).label.toLowerCase()} sample (no key needed)</p>
-              <div className="mt-1.5 flex flex-wrap gap-2">{recorded.map((r) => <Button key={r.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void ask(r.question)}>{r.question}</Button>)}</div></div>
-          )}
+          {showRecorded && (run ? (
+            <details className="mt-2"><summary className="min-h-11 cursor-pointer py-3 text-sm text-muted-foreground">Other recorded questions</summary>{questionList}</details>
+          ) : (
+            <div className="mt-5"><p className="kicker">Demo mode: recorded questions on the {(dataset ?? DATASETS[0]).label.toLowerCase()} sample (no key needed)</p>{questionList}</div>
+          ))}
           {err && <div className="mt-3" data-testid="error"><ErrorBox onRetry={mode === "ask" && question ? () => void ask(question) : undefined}>{err}</ErrorBox></div>}
           {w.error && !err && <div className="mt-3"><ErrorBox>{w.error}</ErrorBox></div>}
         </Card>
+  );
+
+  return (
+    <>
+      <PageHeader title="Ask" lede="Ask in plain English or write SQL. Every answer shows the exact query, what it read and how sure we are." actions={<Link href="/app/data/" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-4 text-sm font-medium hover:bg-muted"><Glyph name="data" />{schema ? `${schema.table} · ${schema.rowCount.toLocaleString("en")} rows` : "Choose data"}</Link>} />
+      <div className="space-y-6">
+        {!run && composer}
 
         {busy && !run && <Card aria-busy="true" role="status"><p className="text-sm text-muted-foreground">{w.status || "Running the query in your browser…"}</p><Skeleton className="mt-3 h-4 w-3/4" /><Skeleton className="mt-2 h-40 w-full" /></Card>}
 
-        {run && conf && (
+        {past.length > 0 && (
+          <ol aria-label="Earlier answers in this notebook" className="space-y-2">
+            {past.map((p, i) => { const h = headline(p.result.columns, p.result.rows); return (
+              <li key={p.question} className="grid grid-cols-[2.5rem_1fr] items-start gap-2 sm:grid-cols-[3rem_1fr]">
+                <span aria-hidden="true" className="kicker pt-4">[{i + 1}]</span>
+                <button onClick={() => show(p)} className="cell flex min-h-11 min-w-0 flex-col gap-0.5 px-4 py-3 text-left hover:border-foreground/50"><span className="text-xs text-muted-foreground">{p.question}</span><span className="text-sm font-semibold">{h.lead}{h.mark}{h.tail}</span></button>
+              </li>); })}
+          </ol>
+        )}
+
+        {run && conf && head && (
+          <div className="grid items-start gap-2 sm:grid-cols-[3rem_1fr]">
+          <span aria-hidden="true" className="hidden pt-6 font-mono text-sm font-medium text-signal sm:block">[{past.length + 1}]</span>
           <Card aria-live="polite" data-testid="result" className={busy ? "opacity-60" : ""}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{run.question}</h2>
-              <span className="flex flex-wrap items-center gap-1.5"><Badge>{SOURCE_LABEL[run.source]}</Badge><Badge>{run.ms} ms</Badge></span>
-            </div>
-            <p className="mt-2 min-h-5 text-sm" data-testid="explanation"><Streamed text={run.explanation} onDone={() => setStreamed(true)} /></p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <div className="rounded-lg border border-border p-3 text-xs" data-testid="sources">
-                <p className="kicker">Sources</p>
-                {conf.src.tables.length === 0 ? <p className="mt-1 text-muted-foreground">No loaded table matched this query.</p> : conf.src.tables.map((t) => (
-                  <p key={t.table} className="mt-1"><span className="font-mono font-semibold">{t.table}</span> <span className="text-muted-foreground">· {t.rows.toLocaleString("en")} rows ·</span> <span className="font-mono">{t.columns.join(", ") || "all columns"}</span></p>))}
-                <p className="mt-1 text-muted-foreground">Computed by DuckDB on your data in this tab, not by the language model.</p>
+            <h2 className="text-sm font-medium tracking-normal text-muted-foreground [overflow-wrap:anywhere]">{run.question}</h2>
+            <p className="mt-2 font-display text-[1.65rem] font-bold leading-[1.25] tracking-tight [overflow-wrap:anywhere] sm:text-[2.1rem]" data-testid="answer">{head.lead}<span key={run.question + head.mark} className="hl">{head.mark}</span>{head.tail}</p>
+            <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
+              <div className="min-w-0">
+                {shownSpec && (
+                  <div>
+                    <div ref={chartBox}><ResultChart spec={shownSpec} rows={run.result.rows} xLabel={run.result.columns[shownSpec.x]} yLabel={run.result.columns[shownSpec.y]} /></div>
+                    <div role="group" aria-label="Chart type" className="mt-2 flex flex-wrap items-center gap-1">
+                      {chartChoices(spec).map((t) => <button key={t} className={`min-h-11 min-w-14 rounded-full px-3 text-xs font-medium ${shownSpec.type === t ? "bg-foreground text-background" : "hover:bg-muted"}`} aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</button>)}
+                      <button className="ml-auto inline-flex min-h-11 items-center gap-1.5 px-2 text-xs underline-offset-2 hover:underline" onClick={() => void downloadChartPNG(chartBox.current, "insightboard-chart.png").then(() => w.toast("Chart PNG downloaded.")).catch((e) => w.toast((e as Error).message, "error"))}><Glyph name="download" size={14} />Download PNG</button>
+                    </div>
+                  </div>
+                )}
+                <details className="mt-2 border-t border-border" open={!shownSpec}>
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">The numbers <span className="font-normal text-muted-foreground">· {run.result.rows.length} row{run.result.rows.length === 1 ? "" : "s"} (max 1,000 shown)</span></summary>
+                  <div tabIndex={0} role="region" aria-label="Result rows" className="max-h-80 overflow-auto">
+                    <table className="w-full text-left text-sm"><caption className="sr-only">Query result</caption>
+                      <thead className="sticky top-0 bg-card"><tr className="border-b-2 border-foreground">{run.result.columns.map((c, j) => <th key={c} scope="col" className={`px-2 py-2 font-semibold ${typeof run.result.rows[0]?.[j] === "number" ? "text-right" : ""}`}>{c.replace(/_/g, " ")}</th>)}</tr></thead>
+                      <tbody>{run.result.rows.map((r, i) => <tr key={i} className="border-b border-border">{r.map((v, j) => <td key={j} className={`px-2 py-2 tabular-nums ${typeof v === "number" ? "text-right font-mono text-[13px]" : ""}`}>{fmt(v)}</td>)}</tr>)}</tbody></table>
+                  </div>
+                </details>
+                <details className="border-y border-border"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Show the SQL</summary><pre className="mb-3 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>
               </div>
-              <div className="rounded-lg border border-border p-3 text-xs" data-testid="confidence">
-                <p className="kicker">Confidence</p>
-                {conf.c ? (<>
-                  <p className="mt-1 font-display text-lg font-semibold"><span aria-hidden="true">{conf.c.level === "high" ? "▲" : conf.c.level === "medium" ? "◆" : "▼"} </span>{LEVEL[conf.c.level]}</p>
-                  <button className="min-h-11 underline underline-offset-2" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? "Hide reasons" : "Why?"}</button>
-                  {why && <ul className="mt-1 list-disc pl-4 text-muted-foreground">{conf.c.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
-                </>) : <p className="mt-1 text-muted-foreground">Not graded: this is SQL you wrote.</p>}
-              </div>
-            </div>
-            {shownSpec && (
-              <div className="mt-4">
-                <div role="group" aria-label="Chart type" className="mb-2 flex flex-wrap gap-2">
-                  {chartChoices(spec).map((t) => <Button key={t} variant={shownSpec.type === t ? "primary" : "outline"} className="!px-3 !py-1 text-xs" aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</Button>)}
-                  <Button variant="outline" className="!px-3 !py-1 text-xs" onClick={() => void downloadChartPNG(chartBox.current, "insightboard-chart.png").then(() => w.toast("Chart PNG downloaded.")).catch((e) => w.toast((e as Error).message, "error"))}>Download PNG</Button>
+              <aside aria-label="How this answer was made" className="min-w-0 space-y-4 text-xs xl:border-l xl:border-dashed xl:border-signal/50 xl:pl-4">
+                <p className="min-h-5 text-sm leading-relaxed" data-testid="explanation"><Streamed text={run.explanation} onDone={() => setStreamed(true)} /></p>
+                <div data-testid="confidence">
+                  <p className="kicker">Confidence</p>
+                  {conf.c ? (<>
+                    <p className="mt-1 flex items-center gap-2 text-base font-bold"><span aria-hidden="true" className="flex gap-0.5">{[0, 1, 2].map((k) => <span key={k} className={`h-3.5 w-2 rounded-[1px] ${k < (conf.c!.level === "high" ? 3 : conf.c!.level === "medium" ? 2 : 1) ? "bg-signal" : "border border-border bg-muted"}`} />)}</span>{LEVEL[conf.c.level]}</p>
+                    <button className="min-h-11 min-w-11 underline underline-offset-2" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? "Hide reasons" : "Why?"}</button>
+                    {why && <ul className="list-disc pl-4 text-muted-foreground">{conf.c.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
+                  </>) : <p className="mt-1 text-muted-foreground">Not graded: this is SQL you wrote.</p>}
                 </div>
-                <div ref={chartBox}><ResultChart spec={shownSpec} rows={run.result.rows} xLabel={run.result.columns[shownSpec.x]} yLabel={run.result.columns[shownSpec.y]} /></div>
-              </div>
-            )}
-            <div tabIndex={0} role="region" aria-label="Result rows" className="mt-4 max-h-80 overflow-auto rounded-lg border border-border">
-              <table className="w-full text-left text-sm"><caption className="sr-only">Query result</caption>
-                <thead className="sticky top-0 bg-muted"><tr>{run.result.columns.map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr></thead>
-                <tbody>{run.result.rows.map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-3 py-1.5 tabular-nums">{fmt(v)}</td>)}</tr>)}</tbody></table>
+                <div data-testid="sources">
+                  <p className="kicker">Read from</p>
+                  {conf.src.tables.length === 0 ? <p className="mt-1 text-muted-foreground">No loaded table matched this query.</p> : conf.src.tables.map((t) => (
+                    <p key={t.table} className="mt-1 [overflow-wrap:anywhere]"><span className="font-mono font-medium">{t.table}</span> <span className="text-muted-foreground">· {t.rows.toLocaleString("en")} rows · {t.columns.join(", ") || "all columns"}</span></p>))}
+                  <p className="mt-1.5 text-muted-foreground">Computed by DuckDB in this tab, not by a language model.</p>
+                </div>
+                <p className="kicker">{SOURCE_LABEL[run.source]} · {run.ms} ms</p>
+              </aside>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">{run.result.rows.length} row{run.result.rows.length === 1 ? "" : "s"} (max 1,000 shown)</p>
-            <details className="mt-3"><summary className="min-h-11 cursor-pointer py-1.5 text-sm font-medium">Show the SQL</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>
             {editing && (
               <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); void runSql(editSql, run.question); }}>
                 <label htmlFor="edit-sql" className="text-sm font-medium">Edit the SQL and re-run</label>
@@ -217,12 +245,12 @@ export function AskPage() {
                 {aiInsight && <p className="mt-2 border-t border-border pt-2"><span className="font-medium">AI explanation: </span>{aiInsight}</p>}</div>)}
             <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm font-medium text-primary" data-testid="action-note">{note}</p>
             <div className="mt-1 flex flex-wrap gap-2">
+              <Button onClick={pin} disabled={!shownSpec}><Glyph name="boards" size={16} />Pin</Button>
               <Button variant="outline" onClick={() => { setEditSql(run.sql); setEditing(true); }}><Glyph name="edit" size={16} />Edit SQL</Button>
               <Button variant="outline" disabled={busy || run.source === "sql"} onClick={() => void ask(run.question, run.source === "ai" ? { question: run.question, sql: run.sql } : undefined)}><Glyph name="refresh" size={16} />Retry</Button>
               <Button variant="outline" onClick={() => { if (schema) { w.saveQuestion(run.question, schema.table); setNote("Saved to Library."); } }} disabled={run.source === "sql"}><Glyph name="star" size={16} />Save</Button>
               <Button variant="outline" onClick={() => void explain(false)}>Explain result</Button>
               {ai.config && <Button variant="outline" onClick={() => void explain(true)}>Explain with AI</Button>}
-              <Button variant="outline" onClick={pin} disabled={!shownSpec}><Glyph name="boards" size={16} />Pin</Button>
               <Button variant="outline" onClick={download}><Glyph name="download" size={16} />CSV</Button>
             </div>
             {streamed && (ai.config || followUps.length > 0) && (
@@ -235,7 +263,9 @@ export function AskPage() {
                 {followUps.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{followUps.map((f) => <Button key={f.id} variant="outline" className="!px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void ask(f.question)}>{f.question}</Button>)}</div>}
               </div>)}
           </Card>
+          </div>
         )}
+        {run && composer}
       </div>
     </>
   );

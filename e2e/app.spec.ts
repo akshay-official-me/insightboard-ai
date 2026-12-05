@@ -46,6 +46,7 @@ test("ask: recorded question gives chart, SQL, sources, confidence; can save and
   await page.getByRole("button", { name: "Which region earns the most revenue?" }).click();
   const res = page.getByTestId("result");
   await expect(res.getByRole("img", { name: /chart/i })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("answer")).toContainText("has the highest revenue");
   await expect(page.getByTestId("confidence")).toBeVisible();
   await expect(page.getByTestId("sources")).toBeVisible();
   await res.getByRole("button", { name: "Save", exact: true }).click();

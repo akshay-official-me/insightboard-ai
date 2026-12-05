@@ -20,3 +20,4 @@ Design overhaul (1 Dec): identity "The Ledger" (editorial analytics): Fraunces d
 
 Product upgrade wave 1 (1 Dec 2026): multi-page SaaS (landing, signin, 12 app pages, palette, alerts, audit, team, keys, billing preview, analytics). Gates: lint 0 errors, 121 unit tests, build, e2e app spec chromium+firefox 14/14, axe + 44px all 14 pages x light/dark x 360/1280 (chromium). Old single-page e2e specs removed (UI replaced).
 Next: QA PASS (QA.md). Unverified: BYO-key live paths, WebKit, real-device 360px, Firefox axe, competitor claims for Julius/Tableau Pulse/Power BI (marked unverified in COMPETITORS.md).
+5 Dec: notebook redesign (contents-page nav, answer-first notebook cells, phone-sized charts, new landing). lint, tsc, 125 unit, 18 e2e pass (4 Firefox axe skipped).

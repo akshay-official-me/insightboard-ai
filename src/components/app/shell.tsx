@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/kit/icons";
@@ -14,18 +14,27 @@ import { NAV, labelFor } from "./nav";
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const w = useWorkspace();
+  const recent = [...new Map(w.history.filter((h) => h.kind === "question").map((h) => [h.text, h])).values()].slice(0, 2);
+  let page = 0;
   return (
-    <nav aria-label="Workspace" className="flex-1 overflow-y-auto px-2 pb-4">
-      {NAV.map((g) => (
-        <div key={g.group} className="mt-4 first:mt-0">
-          <p className="kicker px-3 pb-1">{g.group}</p>
+    <nav aria-label="Workspace" tabIndex={-1} className="flex-1 overflow-y-auto px-4 pb-4">
+      {NAV.map((g, gi) => (
+        <Fragment key={g.group}><div className="mt-4 first:mt-0">
+          <p className="kicker border-b border-border pb-1">{g.group}</p>
           <ul>{g.items.map((n) => (
             <li key={n.href}><Link href={n.href} onClick={onNavigate} aria-current={(n.href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(n.href.slice(0, -1))) ? "page" : undefined}
-              className="nav-link flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-foreground hover:bg-muted"><Glyph name={n.icon} className="shrink-0" />{n.label}
+              className="nav-link flex min-h-11 items-center gap-2 text-sm text-foreground hover:text-signal"><span className="nav-label">{n.label}</span><span aria-hidden="true" className="mx-1 mt-2 min-w-4 flex-1 border-b border-dotted border-muted-foreground/50" /><span aria-hidden="true" className="kicker">{String(++page).padStart(2, "0")}</span>
               {n.href === "/app/watchlist/" && w.alerts.some((a) => a.firing) && <span className="ml-auto rounded-sm bg-signal px-1.5 font-mono text-[10px] text-background">FIRING</span>}
             </Link></li>
           ))}</ul>
         </div>
+      {gi === 0 && recent.length > 0 && (
+        <div className="mt-4">
+          <p className="kicker border-b border-border pb-1">Recently asked</p>
+          <ul>{recent.map((h) => <li key={h.id}><Link href={`/app/ask/?q=${encodeURIComponent(h.text)}`} onClick={onNavigate} className="flex min-h-11 items-center py-1 text-[13px] leading-snug text-muted-foreground hover:text-foreground"><span className="line-clamp-2">{h.text}</span></Link></li>)}</ul>
+        </div>
+      )}
+      </Fragment>
       ))}
     </nav>
   );
@@ -100,27 +109,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => { document.title = `${here?.label ?? "Workspace"} · InsightBoard AI`; }, [here]);
   if (!w.ready || !w.session) return <div className="mx-auto max-w-5xl space-y-4 p-6" role="status" aria-label="Loading workspace"><Skeleton className="h-10 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div>;
   const brand = (
-    <Link href="/app/" className="flex min-h-11 items-center gap-2.5 px-3"><Logo /><span className="font-display text-lg font-semibold leading-none tracking-tight">InsightBoard</span></Link>
+    <Link href="/app/" className="flex min-h-11 items-center gap-2.5 px-4"><Logo /><span className="font-display text-lg font-extrabold leading-none tracking-tight">InsightBoard</span></Link>
   );
   return (
     <div className="flex min-h-screen print:block">
       <a href="#main" className="app-chrome sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-      <aside className="app-chrome sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r-2 border-foreground/80 bg-card lg:flex">
+      <aside className="app-chrome sticky top-0 z-40 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
+        <span aria-hidden="true" className="spine" />
         <div className="border-b border-border py-3">{brand}</div>
         <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav /></div>
-        <div className="border-t border-border p-3 text-xs"><p className="kicker">Workspace</p><p className="mt-0.5 truncate font-medium">{w.prefs.workspace}</p><p className="text-muted-foreground">Sample data · demo plan</p></div>
+        <div className="border-t border-border p-4 text-xs"><p className="kicker">Workspace</p><p className="mt-0.5 truncate font-medium">{w.prefs.workspace}</p><p className="text-muted-foreground">Sample data · demo plan</p></div>
       </aside>
       {drawer && (
         <div className="app-chrome fixed inset-0 z-50 lg:hidden" onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(false); }}>
           <div className="absolute inset-0 bg-foreground/40" aria-hidden="true" />
-          <aside role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-72 max-w-[85vw] flex-col border-r-2 border-foreground/80 bg-card" onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
+          <aside role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-card" onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
             <div className="flex items-center justify-between border-b border-border py-3 pr-2">{brand}<button aria-label="Close menu" data-autofocus autoFocus onClick={() => setDrawer(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center"><Glyph name="close" /></button></div>
             <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav onNavigate={() => setDrawer(false)} /></div>
           </aside>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-5">
+        <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-6 lg:pl-8">
           <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5 truncate">
             <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="inline-flex min-h-11 items-center hover:underline">{w.prefs.workspace}</Link></li>
@@ -136,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button aria-label="Sign out" onClick={() => { w.signOut(); r.push("/"); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-muted"><Glyph name="out" /></button>
           </div>
         </header>
-        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
+        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-9 lg:pl-9">{children}</main>
         <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />

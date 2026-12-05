@@ -3,9 +3,9 @@ import type { SVGProps } from "react";
 const base = (p: SVGProps<SVGSVGElement>) => ({ width: 20, height: 20, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "square" as const, strokeLinejoin: "miter" as const, "aria-hidden": true, focusable: false, ...p });
 export const Logo = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base({ width: 30, height: 30, viewBox: "0 0 30 30", ...p })} strokeWidth={1.8}>
-    <rect x="1.5" y="1.5" width="27" height="27" rx="3" fill="var(--primary)" stroke="none" />
-    <path d="M7 22V15M12 22V10M17 22v-6" stroke="var(--primary-foreground)" />
-    <path d="M7 9.5l5 3.5 5-6 6 2" stroke="var(--signal)" strokeLinejoin="round" /><circle cx="23" cy="9" r="1.7" fill="var(--signal)" stroke="none" />
+    <rect x="3" y="1.5" width="25.5" height="27" rx="5" fill="var(--primary)" stroke="none" />
+    <path d="M1 8h5M1 15h5M1 22h5" stroke="var(--foreground)" strokeLinecap="round" />
+    <rect x="9" y="17" width="4" height="6" fill="var(--primary-foreground)" stroke="none" /><rect x="15" y="13" width="4" height="10" fill="var(--primary-foreground)" stroke="none" /><rect x="21" y="7" width="4" height="16" fill="var(--marker)" stroke="none" />
   </svg>
 );
 export const IconSun = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><circle cx="10" cy="10" r="3.2" /><path d="M10 2v2.2M10 15.8V18M2 10h2.2M15.8 10H18M4.4 4.4l1.5 1.5M14.1 14.1l1.5 1.5M15.6 4.4l-1.5 1.5M5.9 14.1l-1.5 1.5" /></svg>;

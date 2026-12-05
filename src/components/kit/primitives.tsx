@@ -6,9 +6,9 @@ import { Button } from "./ui";
 
 export function PageHeader({ title, lede, actions }: { title: string; lede?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-3 border-b-2 border-foreground pb-5">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="font-display text-4xl leading-[1.05] sm:text-5xl">{title}</h1>
         {lede && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{lede}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -84,7 +84,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 }
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: string; tone?: "up" | "down" }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border border-l-2 border-l-signal bg-background/40 p-3">
+    <div className="min-w-0 min-w-0 border-t-2 border-foreground pt-2">
       <p className="kicker">{label}</p>
       <p className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">{value}</p>
       {note && <p className={cn("mt-1.5 text-xs", tone === "down" ? "text-signal" : "text-muted-foreground")}>{note}</p>}
