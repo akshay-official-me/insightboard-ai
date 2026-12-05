@@ -8,6 +8,8 @@ Ask your data in plain English. Upload a CSV, type a question, and get a chart, 
 
 **Live demo:** https://insightboard-ai.pages.dev
 
+**Source:** https://github.com/akshay-official-me/insightboard-ai
+
 > Portfolio demo project. Demo mode uses a bundled, synthetic sample CSV (generated for this repo, not real company data).
 
 ## Features
@@ -79,3 +81,7 @@ Deploy: `npm run build` then `wrangler pages deploy out --project-name insightbo
 Akshay Kumar, available for freelance AI and full-stack projects. Profile links: _placeholder_.
 
 MIT licensed.
+
+## Auto-deploy
+
+Every push to `main` runs lint, tests, build and browser tests in [GitHub Actions](https://github.com/akshay-official-me/insightboard-ai/actions). If all pass, the build is deployed to https://insightboard-ai.pages.dev (Cloudflare Pages).
