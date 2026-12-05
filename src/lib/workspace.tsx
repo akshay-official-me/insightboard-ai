@@ -14,7 +14,7 @@ import { DEFAULT_PREFS, DEMO_USER, seedActivity, seedHistory, seedSaved, seedKey
 export type Toast = { id: number; msg: string; kind: "ok" | "error" | "info"; undo?: () => void };
 export type Session = { name: string; email: string; role: string; title: string };
 const MAX_CSV_BYTES = 50 * 1024 * 1024;
-const K = { session: "ib.session.v2", members: "ib.members.v1", activity: "ib.activity.v1", notes: "ib.notes.v1", keys: "ib.keys.v1", alerts: "ib.alerts.v1", prefs: "ib.prefs.v1", onboarded: "ib.onboarded.v1" };
+const K = { session: "ib.session.v2", members: "ib.members.v1", activity: "ib.activity.v1", notes: "ib.notes.v1", keys: "ib.keys.v1", alerts: "ib.alerts.v1", prefs: "ib.prefs.v1" };
 
 function read<T>(key: string, fallback: () => T): T {
   try { const v = localStorage.getItem(key); if (v) return JSON.parse(v) as T; } catch { /* corrupt or private mode */ }
@@ -27,7 +27,7 @@ type Ctx = {
   members: Member[]; setMembers: (m: Member[]) => void; activity: Activity[]; log: (kind: ActivityKind, target: string, extra?: Partial<Activity>) => void;
   notes: Note[]; notify: (title: string, body: string, href?: string) => void; markNotes: (read: boolean, id?: string) => void;
   keys: ApiKey[]; setKeys: (k: ApiKey[]) => void; alerts: AlertRule[]; setAlerts: (a: AlertRule[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void;
-  onboarded: boolean; setOnboarded: (b: boolean) => void;
+  
   saved: SavedQuestion[]; setSaved: (s: SavedQuestion[]) => void; saveQuestion: (q: string, table: string) => void; unsave: (id: string) => void;
   history: HistoryItem[]; setHistory: (h: HistoryItem[]) => void; remember: (text: string, kind: HistoryItem["kind"], table: string) => void;
   board: Board; setBoard: (b: Board) => void; pin: (dataset: string, p: Omit<Pin, "id">) => void; unpin: (id: string) => void;
@@ -50,7 +50,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [keys, setK] = useState<ApiKey[]>([]);
   const [alerts, setAl] = useState<AlertRule[]>([]);
   const [prefs, setP] = useState<Prefs>(DEFAULT_PREFS);
-  const [onboarded, setOb] = useState(true);
   const [saved, setS] = useState<SavedQuestion[]>([]);
   const [history, setH] = useState<HistoryItem[]>([]);
   const [board, setB] = useState<Board>({ dataset: "", pins: [] });
@@ -73,13 +72,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setSession(s && s.name ? s : null);
     setM(read(K.members, () => seedMembers(now))); setA(read(K.activity, () => seedActivity(now))); setN(read(K.notes, () => seedNotes(now)));
     setK(read(K.keys, () => seedKeys(now))); setAl(read(K.alerts, () => SEED_ALERTS)); setP(read(K.prefs, () => DEFAULT_PREFS));
-    setOb(read(K.onboarded, () => false)); setS(localStorage.getItem("insightboard.saved.v1") === null ? (() => { const v = seedSaved(now); persistSaved(localStorage, v); return v; })() : loadSaved(localStorage));
+    setS(localStorage.getItem("insightboard.saved.v1") === null ? (() => { const v = seedSaved(now); persistSaved(localStorage, v); return v; })() : loadSaved(localStorage));
     setH(localStorage.getItem("insightboard.history.v1") === null ? (() => { const v = seedHistory(now); persistHistory(localStorage, v); return v; })() : loadHistory(localStorage)); setB(localStorage.getItem("insightboard.board.v1") === null ? (() => { const v: Board = { dataset: "sales", pins: DATASETS[0].charts.map((c, i) => ({ id: `seed${i}`, title: c.title, sql: c.sql, type: c.type })) }; persistBoard(localStorage, v); return v; })() : loadBoard(localStorage));
     setReady(true);
   }, []);
 
   const upd = <T,>(set: (v: T) => void, key: string) => (v: T) => { set(v); write(key, v); };
-  const setMembers = upd(setM, K.members), setKeys = upd(setK, K.keys), setAlerts = upd(setAl, K.alerts), setPrefs = upd(setP, K.prefs), setOnboarded = upd(setOb, K.onboarded);
+  const setMembers = upd(setM, K.members), setKeys = upd(setK, K.keys), setAlerts = upd(setAl, K.alerts), setPrefs = upd(setP, K.prefs);
   const setSaved = (v: SavedQuestion[]) => { setS(v); persistSaved(localStorage, v); };
   const setHistory = (v: HistoryItem[]) => { setH(v); persistHistory(localStorage, v); };
   const setBoard = (v: Board) => { setB(v); persistBoard(localStorage, v); };
@@ -156,10 +155,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const dataset = schema && builtin.includes(schema.table) ? datasetByTable(schema.table) : undefined;
 
   const value = useMemo<Ctx>(() => ({
-    ready, session, signIn, signOut, members, setMembers, activity, log, notes, notify, markNotes, keys, setKeys, alerts, setAlerts, prefs, setPrefs, onboarded, setOnboarded,
-    saved, setSaved, saveQuestion, unsave, history, setHistory, remember, board, setBoard, pin, unpin, toasts, toast, dismiss, resetDemo,
+    ready, session, signIn, signOut, members, setMembers, activity, log, notes, notify, markNotes, keys, setKeys, alerts, setAlerts, prefs, setPrefs, saved, setSaved, saveQuestion, unsave, history, setHistory, remember, board, setBoard, pin, unpin, toasts, toast, dismiss, resetDemo,
     schemas, active, setActive, schema, dataset, builtin, status, error, setError, version, engineStarted, ensureData, loadDataset, addFiles, removeTable,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ready, session, members, activity, notes, keys, alerts, prefs, onboarded, saved, history, board, toasts, schemas, active, builtin, status, error, version, engineStarted, log, notify, toast, ensureData, loadDataset, addFiles, removeTable]);
+  }), [ready, session, members, activity, notes, keys, alerts, prefs, saved, history, board, toasts, schemas, active, builtin, status, error, version, engineStarted, log, notify, toast, ensureData, loadDataset, addFiles, removeTable]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

@@ -1,11 +1,17 @@
 "use client";
 import type { ChartSpec } from "@/lib/chart";
-import { chartPoints } from "@/lib/chart";
+import { axisLabel, chartPoints } from "@/lib/chart";
 
 /** Dependency-free SVG chart (bar or line). The data table beside it carries the exact numbers. */
-export function ResultChart({ spec, rows, xLabel, yLabel, compact = false }: { spec: ChartSpec; rows: unknown[][]; xLabel: string; yLabel: string; compact?: boolean }) {
+export function ResultChart({ spec, rows, xLabel, yLabel, compact = false, wide = false }: { spec: ChartSpec; rows: unknown[][]; xLabel: string; yLabel: string; compact?: boolean; wide?: boolean }) {
   const pts = chartPoints(spec, rows);
-  const W = 640, H = compact ? 300 : 260, L = compact ? 70 : 56, B = compact ? 66 : 56, T = 12, R = 12, fs = compact ? 17 : 11;
+  const dates = pts.length > 0 && pts.every((p) => /^\d{4}-\d{2}(-\d{2})?/.test(p.label));
+  const labels = pts.map((p) => (dates ? axisLabel(p.label) : p.label.length > 14 ? p.label.slice(0, 13) + "…" : p.label));
+  const W = wide ? 1280 : 640, fs = compact ? 17 : 11, L = compact ? 70 : 56, T = 12, R = 12;
+  const longest = Math.max(...labels.map((l) => l.length), 1) * fs * 0.6;
+  // Dates are thinned instead of tilted; category names tilt only when they would collide.
+  const rotate = !dates && longest > ((W - L - R) / Math.max(pts.length, 1)) - 4;
+  const B = rotate ? Math.ceil(longest * 0.58) + fs + 8 : fs + 18, H = (wide ? 340 : compact ? 300 : 260) + (rotate ? 24 : 0);
   const max = Math.max(...pts.map((p) => p.value), 0) || 1;
   const min = Math.min(...pts.map((p) => p.value), 0);
   const span = max - min || 1;
@@ -14,21 +20,25 @@ export function ResultChart({ spec, rows, xLabel, yLabel, compact = false }: { s
   const step = iw / pts.length;
   const fmt = (v: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
   const label = `${spec.type === "line" ? "Line" : spec.type === "area" ? "Area" : "Bar"} chart of ${yLabel} by ${xLabel}, ${pts.length} points; highest ${fmt(max)}.`;
-  const showEvery = Math.ceil(pts.length / 10);
+  const showEvery = Math.max(1, Math.ceil(dates ? pts.length / Math.floor(iw / (longest + 24)) : pts.length / 10));
   return (
     <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full text-muted-foreground">
       {[0, 0.5, 1].map((t) => { const v = min + span * t; return (<g key={t}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" /><text x={L - 6} y={y(v) + fs / 3} textAnchor="end" fontSize={fs} fill="currentColor" fontFamily="var(--f-code), monospace">{fmt(v)}</text></g>); })}
       <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="currentColor" opacity={0.6} />
-      {spec.type === "area" && pts.length > 0 && <polygon className="fill-primary" opacity={0.14} points={`${L + step / 2},${y(0)} ${pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} ${L + (pts.length - 1) * step + step / 2},${y(0)}`} />}
+      {spec.type === "area" && pts.length > 0 && <polygon fill="var(--signal)" opacity={0.08} points={`${L + step / 2},${y(0)} ${pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} ${L + (pts.length - 1) * step + step / 2},${y(0)}`} />}
       {spec.type === "bar" ? pts.map((p, i) => (
         <rect key={i} x={L + i * step + step * 0.15} width={step * 0.7} y={Math.min(y(p.value), y(0))} height={Math.abs(y(p.value) - y(0))} rx={1.5} className={p.value === max ? "fill-signal" : "fill-primary"} />
       )) : (
         <polyline fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-primary" points={pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} />
       )}
       {spec.type !== "bar" && pts.length <= 40 && pts.map((p, i) => <circle key={i} cx={L + i * step + step / 2} cy={y(p.value)} r={3} className={p.value === max ? "fill-signal" : "fill-primary"} />)}
-      {pts.map((p, i) => i % showEvery === 0 && (
-        <text key={i} fontSize={fs} fill="currentColor" textAnchor="end" transform={`translate(${L + i * step + step / 2},${H - B + fs + 3}) rotate(-35)`}>{p.label.length > 14 ? p.label.slice(0, 13) + "…" : p.label}</text>
-      ))}
+      {labels.map((l, i) => {
+        if (i % showEvery !== 0) return null;
+        const cx = L + i * step + step / 2;
+        return rotate
+          ? <text key={i} fontSize={fs} fill="currentColor" textAnchor="end" transform={`translate(${cx},${H - B + fs + 3}) rotate(-35)`}>{l}</text>
+          : <text key={i} fontSize={fs} fill="currentColor" textAnchor={dates && i === 0 ? "start" : "middle"} x={dates && i === 0 ? cx - step / 2 : cx} y={H - B + fs + 8}>{l}</text>;
+      })}
     </svg>
   );
 }

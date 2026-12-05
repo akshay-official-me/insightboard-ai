@@ -30,7 +30,7 @@ export function ChangeCards({ schema, measures, version }: { schema: Schema; mea
         : state.cards.length === 0 ? <p className="mt-2 text-sm text-muted-foreground" data-testid="change-empty">{hasTime ? "Not enough history: this needs at least two months of dates and a numeric column to compare." : "No date column found, so there is nothing to compare over time."}</p>
         : (
           <>
-            <ul className="mt-3 grid gap-3 md:grid-cols-3">
+            <ul className={`mt-3 grid gap-3 ${state.cards.length === 1 ? "" : state.cards.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
               {state.cards.map((c) => (
                 <li key={c.measure} className="min-w-0 rounded-lg border border-border p-3 text-sm">
                   <p className="font-medium [overflow-wrap:anywhere]"><span aria-hidden className={c.direction === "up" ? "text-accent" : c.direction === "down" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}>{ARROW[c.direction]} </span>{c.headline}</p>

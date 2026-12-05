@@ -33,7 +33,6 @@ for (const scheme of ["light", "dark"] as const)
       await page.reload();
       await page.getByTestId("demo-signin").first().click();
       await expect(page).toHaveURL(/\/app\/$/);
-      await page.getByRole("button", { name: "Skip setup" }).click();
       for (const p of PAGES) {
         await page.goto(p);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 20_000 });

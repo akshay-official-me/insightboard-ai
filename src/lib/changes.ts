@@ -25,6 +25,8 @@ export function pickMeasures(s: Schema, own?: Measure[]): Measure[] {
 
 const compact = (n: number, digits = 2) => new Intl.NumberFormat("en-US", { notation: Math.abs(n) >= 1e6 ? "compact" : "standard", maximumFractionDigits: Math.abs(n) >= 100 ? 0 : digits }).format(n);
 export const fmtNum = (n: number, f?: Measure["fmt"]) => (f === "money" ? `${n < 0 ? "-" : ""}$${compact(Math.abs(n), 0)}` : f === "pct" ? `${compact(n)}%` : compact(n));
+/** "2025-12-01" -> "Dec 2025". */
+export const monthName = (iso: string) => new Date(`${iso.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Pure text for one measure, given the two latest monthly totals. */
@@ -36,7 +38,7 @@ export function describeChange(m: Measure, curM: string, prevM: string, cur: num
   const size = direction === "flat" ? "" : ` ${p === null ? "" : `${compact(Math.abs(p))}% `}(${delta > 0 ? "+" : "-"}${fmtNum(Math.abs(delta), m.fmt)})`;
   return {
     measure: m.label, direction, current: fmtNum(cur, m.fmt), previous: fmtNum(prev, m.fmt), driver,
-    headline: `${cap(m.label)} ${verb}${size} in ${curM.slice(0, 7)} vs ${prevM.slice(0, 7)}`,
+    headline: `${cap(m.label)} ${verb}${size} in ${monthName(curM)} vs ${monthName(prevM)}`,
     detail: driver
       ? `Biggest contributor: ${driver.dimension.replace(/_/g, " ")} = ${driver.value}, about ${Math.min(999, Math.round(driver.share * 100))}% of the change.`
       : delta === 0 ? "No change between the two months." : "No single segment stands out.",

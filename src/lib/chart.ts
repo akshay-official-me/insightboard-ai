@@ -12,6 +12,14 @@ export function suggestChart(columns: string[], rows: unknown[][]): ChartSpec | 
   return { type: isDateLike(sample[0]) ? "line" : "bar", x: 0, y };
 }
 
+/** Short axis text for an ISO month or day: "Jan 25" or "6 Jan". */
+export function axisLabel(iso: string): string {
+  const day = iso.length >= 10 && iso.slice(8, 10) !== "01";
+  const d = new Date(`${iso.slice(0, 7)}-${iso.length >= 10 ? iso.slice(8, 10) : "01"}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return day ? d.toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" }) : `${d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} ${iso.slice(2, 4)}`;
+}
+
 /** Rows to plot (capped) as label/value pairs. */
 export function chartPoints(spec: ChartSpec, rows: unknown[][], max = 30): { label: string; value: number }[] {
   return rows.slice(0, max).map((r) => ({ label: String(r[spec.x] ?? ""), value: Number(r[spec.y]) || 0 }));

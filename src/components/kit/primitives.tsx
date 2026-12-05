@@ -56,7 +56,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
-    el?.querySelector<HTMLElement>("[data-autofocus], input, button, select, textarea")?.focus();
+    (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>("input, select, textarea") ?? el)?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); onClose(); }
       if (e.key === "Tab" && el) {
@@ -72,7 +72,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={cn("rise max-h-[92vh] w-full overflow-auto rounded-t-lg border border-border border-t-2 border-t-signal bg-card p-5 shadow-2xl sm:rounded-lg", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cn("rise max-h-[92vh] w-full overflow-auto rounded-t-lg border border-border border-t-2 border-t-signal bg-card p-5 shadow-2xl sm:rounded-lg", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 className="text-xl font-semibold">{title}</h2>
           <button onClick={onClose} aria-label="Close dialog" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-muted"><Glyph name="close" /></button>

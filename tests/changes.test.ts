@@ -13,14 +13,14 @@ describe("what changed", () => {
   });
   it("describes a rise with percent, amount and driver, in plain templates", () => {
     const c = describeChange({ label: "revenue", expr: "x", fmt: "money" }, "2025-12-01", "2025-11-01", 1200, 1000, { dimension: "region", value: "West", share: 0.75 });
-    expect(c.headline).toBe("Revenue rose 20% (+$200) in 2025-12 vs 2025-11");
+    expect(c.headline).toBe("Revenue rose 20% (+$200) in Dec 2025 vs Nov 2025");
     expect(c.detail).toBe("Biggest contributor: region = West, about 75% of the change.");
     expect(c.direction).toBe("up");
   });
   it("describes falls and flat months, and never divides by zero", () => {
-    expect(describeChange({ label: "units", expr: "x" }, "2025-02-01", "2025-01-01", 5, 10).headline).toBe("Units fell 50% (-5) in 2025-02 vs 2025-01");
+    expect(describeChange({ label: "units", expr: "x" }, "2025-02-01", "2025-01-01", 5, 10).headline).toBe("Units fell 50% (-5) in Feb 2025 vs Jan 2025");
     expect(describeChange({ label: "units", expr: "x" }, "2025-02-01", "2025-01-01", 5, 5).direction).toBe("flat");
-    expect(describeChange({ label: "units", expr: "x" }, "2025-02-01", "2025-01-01", 5, 0).headline).toBe("Units rose (+5) in 2025-02 vs 2025-01");
+    expect(describeChange({ label: "units", expr: "x" }, "2025-02-01", "2025-01-01", 5, 0).headline).toBe("Units rose (+5) in Feb 2025 vs Jan 2025");
   });
   it("computes cards from query results and picks the segment that moved most", async () => {
     const query: Query = async (sql) => {

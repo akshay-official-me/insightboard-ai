@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/purity -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,14 +19,6 @@ export function OverviewPage() {
   const { schema, dataset } = w;
   useEffect(() => { void w.ensureData(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w.ready]);
-  const steps = [
-    { done: w.activity.some((a) => a.kind === "question" && a.at > Date.now() - 864e5 * 365 && a.actor === w.session?.name && a.id.startsWith("l")), label: "Ask your first question", href: "/app/ask/" },
-    { done: w.saved.length > 0, label: "Save a question to the Library", href: "/app/ask/" },
-    { done: w.board.pins.length > 0, label: "Pin a chart to a dashboard", href: "/app/ask/" },
-    { done: w.alerts.some((a) => a.enabled), label: "Turn on a metric alert", href: "/app/watchlist/" },
-    { done: w.members.length > 1, label: "Invite a teammate", href: "/app/team/" },
-  ];
-  const doneN = steps.filter((s) => s.done).length;
   const dash = dataset ? { kpis: dataset.kpis, charts: dataset.charts, title: `${dataset.label} at a glance` } : schema ? { ...buildAutoDashboard(schema), title: `Auto dashboard: ${schema.table}` } : null;
   return (
     <>
@@ -42,14 +33,6 @@ export function OverviewPage() {
           </form>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Try:{DATASETS[0].recorded.slice(0, 3).map((x) => <Link key={x.id} className="inline-flex min-h-11 items-center underline underline-offset-2" href={`/app/ask/?q=${encodeURIComponent(x.question)}`}>{x.question}</Link>)}</p>
         </Card>
-        {doneN < steps.length && (
-          <Card data-testid="checklist">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-semibold">Get set up</h2><span className="font-mono text-xs text-muted-foreground">{doneN}/{steps.length}</span></div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={doneN} aria-valuemin={0} aria-valuemax={steps.length} aria-label="Setup progress"><div className="h-full bg-signal" style={{ width: `${(doneN / steps.length) * 100}%` }} /></div>
-            <ul className="mt-3 grid gap-1 sm:grid-cols-2">{steps.map((s) => (
-              <li key={s.label}><Link href={s.href} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm hover:bg-muted"><span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full border ${s.done ? "border-accent bg-accent text-background" : "border-foreground/40"}`}>{s.done && <Glyph name="check" size={12} />}</span><span className={s.done ? "text-muted-foreground line-through" : ""}>{s.label}</span><span className="sr-only">{s.done ? " (done)" : ""}</span></Link></li>))}</ul>
-          </Card>
-        )}
         {schema ? <ChangeCards key={`cc:${w.version}`} schema={schema} measures={dataset?.measures} version={w.version} /> : <Skeleton className="h-28 w-full" />}
         {dash && schema ? <Dashboard key={`${schema.table}:${dataset?.id ?? "up"}`} title={dash.title} kpis={dash.kpis} charts={dash.charts} version={w.version} /> : <><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></>}
         <Card>

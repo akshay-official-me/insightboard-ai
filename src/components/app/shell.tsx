@@ -6,9 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/kit/icons";
 import { Glyph } from "@/components/kit/glyph";
 import { ThemeToggle } from "@/components/kit/theme-toggle";
-import { Button } from "@/components/kit/ui";
-import { Modal, Skeleton, ago } from "@/components/kit/primitives";
-import { DATASETS } from "@/lib/datasets";
+import { Skeleton, ago } from "@/components/kit/primitives";
 import { useWorkspace } from "@/lib/workspace";
 import { CommandPalette } from "./palette";
 import { NAV, labelFor } from "./nav";
@@ -86,44 +84,6 @@ function Toasts() {
   );
 }
 
-function Onboarding() {
-  const w = useWorkspace();
-  const r = useRouter();
-  const [step, setStep] = useState(0);
-  const [pick, setPick] = useState("sales");
-  const [goal, setGoal] = useState("Understand revenue");
-  const open = w.ready && !w.onboarded && !(typeof window !== "undefined" && /[?&](q|sql)=/.test(window.location.search));
-  const finish = (go: string) => { w.setOnboarded(true); w.log("settings", "Finished workspace setup", { detail: goal }); r.push(go); };
-  const goals = ["Understand revenue", "Track churn and MRR", "Judge marketing spend", "Just look around"];
-  const q = DATASETS.find((d) => d.id === pick)?.recorded[0]?.question ?? "";
-  return (
-    <Modal open={open} onClose={() => w.setOnboarded(true)} title={`Welcome to InsightBoard, ${w.session?.name.split(" ")[0] ?? ""}`}>
-      <p className="kicker">Step {step + 1} of 3</p>
-      {step === 0 && (<>
-        <p className="mt-2 text-sm">What would you like to learn from your data first? This only picks a starting dataset; you can change it any time.</p>
-        <div role="radiogroup" aria-label="Goal" className="mt-3 grid gap-2">{goals.map((g, i) => (
-          <button key={g} role="radio" aria-checked={goal === g} onClick={() => { setGoal(g); setPick(["sales", "saas", "marketing", "sales"][i]); }} className={`min-h-11 rounded-lg border px-3 text-left text-sm ${goal === g ? "border-signal bg-muted font-medium" : "border-border hover:bg-muted"}`}>{g}</button>))}</div>
-      </>)}
-      {step === 1 && (<>
-        <p className="mt-2 text-sm">We will load the <strong>{DATASETS.find((d) => d.id === pick)?.label}</strong> sample into DuckDB, inside this browser tab. Nothing is uploaded.</p>
-        <p className="mt-2 text-xs text-muted-foreground">{DATASETS.find((d) => d.id === pick)?.description}. Sample data, invented for this demo.</p>
-      </>)}
-      {step === 2 && (<>
-        <p className="mt-2 text-sm">Try your first question. In demo mode it is a recorded query, and the numbers are computed live on the sample data.</p>
-        <p className="mt-3 rounded-lg border border-border bg-muted p-3 font-display text-lg">“{q}”</p>
-      </>)}
-      <div className="mt-5 flex flex-wrap justify-between gap-2">
-        <Button variant="ghost" onClick={() => w.setOnboarded(true)}>Skip setup</Button>
-        <div className="flex gap-2">
-          {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}
-          {step < 2 ? <Button onClick={() => { if (step === 1) { const d = DATASETS.find((x) => x.id === pick); if (d) void w.loadDataset(d); } setStep(step + 1); }}>{step === 1 ? "Load the data" : "Continue"}</Button>
-            : <Button onClick={() => finish(`/app/ask/?q=${encodeURIComponent(q)}`)}>Ask it</Button>}
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const w = useWorkspace();
   const r = useRouter();
@@ -180,7 +140,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />
-      <Onboarding />
       <Toasts />
     </div>
   );

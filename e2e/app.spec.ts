@@ -8,7 +8,7 @@ async function signIn(page: import("@playwright/test").Page) {
   await page.reload();
   await page.getByTestId("demo-signin").first().click();
   await expect(page).toHaveURL(/\/app\/$/);
-  await page.getByRole("button", { name: "Skip setup" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 test("landing has the pitch, pricing and FAQ; sign-in page works", async ({ page }) => {
