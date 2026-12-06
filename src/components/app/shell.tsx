@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
-import { useEffect, useRef, useState, Fragment, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/kit/icons";
@@ -9,33 +9,40 @@ import { ThemeToggle } from "@/components/kit/theme-toggle";
 import { Skeleton, ago } from "@/components/kit/primitives";
 import { useWorkspace } from "@/lib/workspace";
 import { CommandPalette } from "./palette";
-import { NAV, labelFor } from "./nav";
+import { NAV, labelFor, type NavItem } from "./nav";
+import { DATASETS } from "@/lib/datasets";
 
+const MAIN = ["/app/", "/app/library/", "/app/dashboards/", "/app/watchlist/", "/app/data/"];
+
+/** The notebook's question index is the navigation; every other page sits under it as a bookmark. */
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const w = useWorkspace();
-  const recent = [...new Map(w.history.filter((h) => h.kind === "question").map((h) => [h.text, h])).values()].slice(0, 2);
-  let page = 0;
+  const recorded = (w.dataset ?? DATASETS[0]).recorded.map((r) => r.question);
+  const asked = w.history.filter((h) => h.kind === "question" && recorded.includes(h.text)).map((h) => h.text); // only ones demo mode can answer again
+  const questions = [...new Set([...asked.slice(0, 3), ...recorded])].slice(0, 6);
+  const onAsk = path.startsWith("/app/ask");
+  const items = NAV.flatMap((g) => g.items);
+  const main = items.filter((n) => MAIN.includes(n.href)), more = items.filter((n) => !MAIN.includes(n.href) && n.href !== "/app/ask/");
+  const current = (href: string) => (href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(href.slice(0, -1)));
+  const link = (n: NavItem) => (
+    <li key={n.href}><Link href={n.href} onClick={onNavigate} aria-current={current(n.href) ? "page" : undefined} className="nav-link flex min-h-11 items-center gap-2 text-sm text-foreground hover:text-signal"><span className="nav-label">{n.label}</span>
+      {n.href === "/app/watchlist/" && w.alerts.some((x) => x.firing) && <span className="ml-auto rounded-sm bg-signal px-1.5 font-mono text-[10px] text-background">FIRING</span>}</Link></li>
+  );
   return (
     <nav aria-label="Workspace" tabIndex={-1} className="flex-1 overflow-y-auto px-4 pb-4">
-      {NAV.map((g, gi) => (
-        <Fragment key={g.group}><div className="mt-4 first:mt-0">
-          <p className="kicker border-b border-border pb-1">{g.group}</p>
-          <ul>{g.items.map((n) => (
-            <li key={n.href}><Link href={n.href} onClick={onNavigate} aria-current={(n.href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(n.href.slice(0, -1))) ? "page" : undefined}
-              className="nav-link flex min-h-11 items-center gap-2 text-sm text-foreground hover:text-signal"><span className="nav-label">{n.label}</span><span aria-hidden="true" className="mx-1 mt-2 min-w-4 flex-1 border-b border-dotted border-muted-foreground/50" /><span aria-hidden="true" className="kicker">{String(++page).padStart(2, "0")}</span>
-              {n.href === "/app/watchlist/" && w.alerts.some((a) => a.firing) && <span className="ml-auto rounded-sm bg-signal px-1.5 font-mono text-[10px] text-background">FIRING</span>}
-            </Link></li>
-          ))}</ul>
-        </div>
-      {gi === 0 && recent.length > 0 && (
-        <div className="mt-4">
-          <p className="kicker border-b border-border pb-1">Recently asked</p>
-          <ul>{recent.map((h) => <li key={h.id}><Link href={`/app/ask/?q=${encodeURIComponent(h.text)}`} onClick={onNavigate} className="flex min-h-11 items-center py-1 text-[13px] leading-snug text-muted-foreground hover:text-foreground"><span className="line-clamp-2">{h.text}</span></Link></li>)}</ul>
-        </div>
-      )}
-      </Fragment>
-      ))}
+      <Link href="/app/ask/" onClick={onNavigate} aria-current={onAsk ? "page" : undefined} className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/85"><Glyph name="plus" size={16} />Ask</Link>
+      <p className="kicker mt-5 border-b border-border pb-1">Questions</p>
+      <ol className="divide-y divide-dotted divide-border">{questions.map((text, i) => (
+        <li key={text}><Link href={`/app/ask/?q=${encodeURIComponent(text)}`} onClick={(e) => { onNavigate?.(); if (onAsk) { e.preventDefault(); window.dispatchEvent(new CustomEvent("ib:ask", { detail: text })); } }}
+          className="group flex min-h-11 items-start gap-2.5 py-2.5 text-[13px] leading-snug hover:text-signal"><span aria-hidden="true" className="kicker w-5 shrink-0 text-signal">{String(i + 1).padStart(2, "0")}</span><span className="line-clamp-2">{text}</span></Link></li>
+      ))}</ol>
+      <p className="kicker mt-5 border-b border-border pb-1">Notebook</p>
+      <ul>{main.map(link)}</ul>
+      <details className="group mt-2 border-t border-border" open={more.some((n) => current(n.href)) || undefined}>
+        <summary className="kicker flex min-h-11 cursor-pointer items-center justify-between">Workspace pages<Glyph name="down" size={14} className="transition-transform group-open:rotate-180" /></summary>
+        <ul>{more.map(link)}</ul>
+      </details>
     </nav>
   );
 }
@@ -132,10 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-6 lg:pl-8">
           <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
-          <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5 truncate">
-            <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="inline-flex min-h-11 items-center hover:underline">{w.prefs.workspace}</Link></li>
-            <li aria-hidden="true" className="hidden text-muted-foreground sm:block">/</li>
-            <li aria-current="page" className="truncate font-medium">{here?.label ?? "Workspace"}</li></ol></nav>
+          <p className="kicker min-w-0 flex-1 truncate"><span className="hidden sm:inline">{w.prefs.workspace} · </span>{here?.label ?? "Workspace"}</p>
           <button onClick={() => setCmd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
             <Glyph name="search" /><span className="hidden sm:inline">Search or jump to…</span><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd></button>
           <Bell />

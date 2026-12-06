@@ -20,6 +20,22 @@ export function axisLabel(iso: string): string {
   return day ? d.toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" }) : `${d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} ${iso.slice(2, 4)}`;
 }
 
+/** Round axis ticks (1, 2, 2.5 or 5 times a power of ten) that cover min..max. */
+export function niceTicks(min: number, max: number, count = 4, whole = false): number[] {
+  const raw = (max - min || 1) / count, pow = 10 ** Math.floor(Math.log10(raw));
+  let step = pow * ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw * 0.999) ?? 10);
+  if (whole) step = Math.max(1, Math.ceil(step));
+  const out: number[] = [];
+  for (let i = Math.floor(min / step); i <= Math.ceil(max / step - 1e-9); i++) out.push(Number((i * step).toPrecision(12)));
+  return out.length > 1 ? out : [0, step];
+}
+
+/** "11-19" (month and day only) -> "19 Nov". */
+export function shortDay(md: string): string {
+  const d = new Date(`2000-${md}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? md : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
 /** Rows to plot (capped) as label/value pairs. */
 export function chartPoints(spec: ChartSpec, rows: unknown[][], max = 30): { label: string; value: number }[] {
   return rows.slice(0, max).map((r) => ({ label: String(r[spec.x] ?? ""), value: Number(r[spec.y]) || 0 }));

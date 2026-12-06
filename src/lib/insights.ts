@@ -26,12 +26,13 @@ export function explainResult(columns: string[], rows: unknown[][]): string[] {
 
 export type Headline = { lead: string; mark: string; tail: string };
 /** One-sentence answer for the top of a result, computed from the rows. `mark` is the part to highlight. */
-export function headline(columns: string[], rows: unknown[][]): Headline {
+export function headline(columns: string[], rows: unknown[][], money = false): Headline {
+  const cash = (column: string, v: number) => (money && /revenue|mrr|spend/i.test(column) && !/pct|percent|rate|share/i.test(column) ? `${v < 0 ? "-" : ""}$${fmt(Math.abs(v))}` : fmt(v));
   const say = (lead: string, mark: string, tail = ""): Headline => ({ lead, mark, tail });
   if (rows.length === 0) return say("", "No rows matched", " this question.");
   const nice = (c: string) => c.replace(/_/g, " ");
   const label = (v: unknown) => { const s = String(v ?? ""); const m = /^(\d{4})-(\d{2})(-\d{2})?$/.exec(s); if (!m || m[3]) return s; return new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
-  if (rows.length === 1 && columns.length === 1) return say(`${nice(columns[0])}: `, typeof rows[0][0] === "number" ? fmt(rows[0][0]) : String(rows[0][0] ?? "empty"));
+  if (rows.length === 1 && columns.length === 1) return say(`${nice(columns[0])}: `, typeof rows[0][0] === "number" ? cash(columns[0], rows[0][0]) : String(rows[0][0] ?? "empty"));
   const yi = columns.findIndex((_, i) => i > 0 && typeof rows[0][i] === "number");
   if (yi < 0) return say("The query returned ", `${rows.length} row${rows.length === 1 ? "" : "s"}`, ".");
   const name = nice(columns[yi]);
@@ -42,9 +43,9 @@ export function headline(columns: string[], rows: unknown[][]): Headline {
   const ordered = isTime && pts.every((p, i) => i === 0 || String(pts[i - 1].l) <= String(p.l));
   if (ordered && pts.length > 1 && first.v !== 0 && columns.length === 2) {
     const ch = ((last.v - first.v) / Math.abs(first.v)) * 100;
-    return say(`${name[0].toUpperCase()}${name.slice(1)} `, `${ch >= 0 ? "rose" : "fell"} ${fmt(Math.round(Math.abs(ch) * 10) / 10)}%`, `, from ${fmt(first.v)} in ${label(first.l)} to ${fmt(last.v)} in ${label(last.l)}.`);
+    return say(`${name[0].toUpperCase()}${name.slice(1)} `, `${ch >= 0 ? "rose" : "fell"} ${fmt(Math.round(Math.abs(ch) * 10) / 10)}%`, `, from ${cash(columns[yi], first.v)} in ${label(first.l)} to ${cash(columns[yi], last.v)} in ${label(last.l)}.`);
   }
   const hi = pts.reduce((a, b) => (b.v > a.v ? b : a));
   const who = columns.length > 2 && typeof rows[0][1] === "string" ? `${label(hi.l)}` : label(hi.l);
-  return say("", who, ` has the highest ${name}: ${fmt(hi.v)}.`);
+  return say("", who, ` has the highest ${name}: ${cash(columns[yi], hi.v)}.`);
 }

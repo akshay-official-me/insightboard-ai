@@ -110,6 +110,12 @@ export function AskPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w.ready]);
 
+  // The sidebar's question index asks here without reloading the page.
+  useEffect(() => {
+    const on = (e: Event) => { setMode("ask"); void ask((e as CustomEvent<string>).detail); };
+    window.addEventListener("ib:ask", on); return () => window.removeEventListener("ib:ask", on);
+  });
+
   const spec = useMemo(() => (run ? suggestChart(run.result.columns, run.result.rows) : null), [run]);
   const shownSpec: ChartSpec | null = spec ? { ...spec, type: chartType ?? spec.type } : null;
   const conf = useMemo(() => (run ? (() => { const src = extractSources(run.sql, schemas); return { src, c: scoreConfidence({ source: run.source, rowCount: run.result.rows.length, sql: run.sql, unknownIdentifiers: src.unknown, hasExplanation: !!run.explanation.trim() }) }; })() : null), [run, schemas]);
@@ -131,7 +137,7 @@ export function AskPage() {
   };
   const pin = () => { if (!run || !shownSpec) return; w.pin(dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }); w.toast("Pinned to Dashboards."); setNote("Pinned to Dashboards."); };
 
-  const head = run ? headline(run.result.columns, run.result.rows) : null;
+  const head = run ? headline(run.result.columns, run.result.rows, !!dataset) : null;
   const questionList = (
     <ol className="mt-1 divide-y divide-border border-y border-border">{recorded.map((r, i) => <li key={r.id}><button disabled={busy} onClick={() => void ask(r.question)} className="group flex min-h-11 w-full items-center gap-3 py-2 text-left text-[15px] font-medium hover:text-signal disabled:opacity-50"><span aria-hidden="true" className="kicker w-5">{String(i + 1).padStart(2, "0")}</span><span className="min-w-0 flex-1">{r.question}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></button></li>)}</ol>
   );
@@ -179,7 +185,7 @@ export function AskPage() {
 
         {past.length > 0 && (
           <ol aria-label="Earlier answers in this notebook" className="space-y-2">
-            {past.map((p, i) => { const h = headline(p.result.columns, p.result.rows); return (
+            {past.map((p, i) => { const h = headline(p.result.columns, p.result.rows, !!dataset && p.table === schema?.table); return (
               <li key={p.question} className="grid grid-cols-[2.5rem_1fr] items-start gap-2 sm:grid-cols-[3rem_1fr]">
                 <span aria-hidden="true" className="kicker pt-4">[{i + 1}]</span>
                 <button onClick={() => show(p)} className="cell flex min-h-11 min-w-0 flex-col gap-0.5 px-4 py-3 text-left hover:border-foreground/50"><span className="text-xs text-muted-foreground">{p.question}</span><span className="text-sm font-semibold">{h.lead}{h.mark}{h.tail}</span></button>

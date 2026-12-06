@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/kit/ui";
 import { PageHeader, Stat, inputCls } from "@/components/kit/primitives";
 import { ResultChart } from "@/components/result-chart";
+import { shortDay } from "@/lib/chart";
 import { useWorkspace } from "@/lib/workspace";
 import type { Activity } from "@/lib/seed";
 
@@ -17,7 +18,7 @@ function Fig({ title, takeaway, rows, type, x, y }: { title: string; takeaway: s
       {rows.length ? <ResultChart spec={{ type, x: 0, y: 1 }} rows={rows} xLabel={x} yLabel={y} /> : <p className="mt-3 text-sm text-muted-foreground">Not enough activity yet.</p>}
       <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
         <div tabIndex={0} role="region" aria-label={`${title} data`} className="max-h-48 overflow-auto"><table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption><thead><tr><th scope="col" className="px-2 py-1">{x}</th><th scope="col" className="px-2 py-1">{y}</th></tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-border"><td className="px-2 py-1">{String(r[0])}</td><td className="px-2 py-1 tabular-nums">{String(r[1])}</td></tr>)}</tbody></table></div></details>
+          <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-border"><td className="px-2 py-1">{/^\d{2}-\d{2}$/.test(String(r[0])) ? shortDay(String(r[0])) : String(r[0])}</td><td className="px-2 py-1 tabular-nums">{String(r[1])}</td></tr>)}</tbody></table></div></details>
     </Card>
   );
 }
@@ -45,7 +46,7 @@ export function AnalyticsPage() {
           <Stat label="Queries" value={list.length.toLocaleString("en")} note={`last ${range} days`} />
           <Stat label="Average speed" value={`${avg} ms`} note="average run time" />
           <Stat label="AI-written share" value={`${aiShare}%`} note="rest are recorded or SQL" />
-          <Stat label="Busiest day" value={peak ? String(peak[0]) : "n/a"} note={peak ? `${peak[1]} queries` : ""} />
+          <Stat label="Busiest day" value={peak ? shortDay(String(peak[0])) : "n/a"} note={peak ? `${peak[1]} queries` : ""} />
         </div>
         <Fig title="Are people using it more?" takeaway={`${list.length} queries over ${range} days; weekends are quiet.`} rows={days} type="area" x="day" y="queries" />
         <div className="grid gap-4 md:grid-cols-2">

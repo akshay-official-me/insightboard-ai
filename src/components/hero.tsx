@@ -11,7 +11,7 @@ function regionRevenue(): { region: string; revenue: number }[] {
   for (const l of lines) { const c = l.split(","); totals.set(c[col("region")], (totals.get(c[col("region")]) ?? 0) + Number(c[col("units")]) * Number(c[col("unit_price")])); }
   return [...totals].map(([region, revenue]) => ({ region, revenue })).sort((a, b) => b.revenue - a.revenue);
 }
-const money = (v: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(v);
+const money = (v: number) => `$${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(v)}`;
 
 function NotebookArt() {
   const rows = regionRevenue();
@@ -48,7 +48,7 @@ export function Hero() {
       <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <div className="min-w-0">
           <p className="kicker lift">A notebook for questions about your data</p>
-          <h1 id="hero-h" className="lift mt-4 text-5xl leading-[0.98] tracking-[-0.04em] sm:text-7xl">Ask the numbers. Keep the <span className="hl">answer</span>.</h1>
+          <h1 id="hero-h" className="lift mt-4 text-5xl leading-[0.98] tracking-[-0.04em] sm:text-7xl">Ask the numbers. Keep the <span className="hl">answer.</span></h1>
           <p className="lift mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Type a question in plain English. You get one clear sentence, the chart behind it and the exact SQL, all computed in your browser with DuckDB.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3"><DemoButton /><a href="#features" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">Read the contents</a></div>
         </div>

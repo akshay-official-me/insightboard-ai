@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { ChartSpec } from "@/lib/chart";
-import { axisLabel, chartPoints } from "@/lib/chart";
+import { axisLabel, chartPoints, niceTicks, shortDay } from "@/lib/chart";
 
 /** Dependency-free SVG chart (bar or line). The data table beside it carries the exact numbers. */
 export function ResultChart({ spec, rows, xLabel, yLabel, compact = false, wide = false }: { spec: ChartSpec; rows: unknown[][]; xLabel: string; yLabel: string; compact?: boolean; wide?: boolean }) {
@@ -15,38 +15,64 @@ export function ResultChart({ spec, rows, xLabel, yLabel, compact = false, wide 
   }, []);
   const pts = chartPoints(spec, rows);
   const dates = pts.length > 0 && pts.every((p) => /^\d{4}-\d{2}(-\d{2})?/.test(p.label));
-  const labels = pts.map((p) => (dates ? axisLabel(p.label) : p.label.length > 14 ? p.label.slice(0, 13) + "…" : p.label));
-  const W = narrow || (wide ? 1280 : 640), fs = narrow ? 12 : compact ? 17 : 11, L = narrow ? 52 : compact ? 70 : 56, T = 12, R = 12;
-  const longest = Math.max(...labels.map((l) => l.length), 1) * fs * 0.6;
-  // Dates are thinned instead of tilted; category names tilt only when they would collide.
-  const rotate = !dates && longest > ((W - L - R) / Math.max(pts.length, 1)) - 4;
-  const B = rotate ? Math.ceil(longest * 0.58) + fs + 8 : fs + 18, H = (narrow ? 230 : wide ? 340 : compact ? 300 : 260) + (rotate ? 24 : 0);
-  const max = Math.max(...pts.map((p) => p.value), 0) || 1;
-  const min = Math.min(...pts.map((p) => p.value), 0);
-  const span = max - min || 1;
+  const monthDays = pts.length > 0 && pts.every((p) => /^\d{2}-\d{2}$/.test(p.label));
+  const labels = pts.map((p) => (dates ? axisLabel(p.label) : monthDays ? shortDay(p.label) : p.label));
+  const W = narrow || (wide ? 1280 : 640), fs = narrow ? 12 : compact ? 17 : 11, L = narrow ? 52 : compact ? 70 : 56, T = 22, R = 12;
+  const hi = Math.max(...pts.map((p) => p.value), 0);
+  const lo = Math.min(...pts.map((p) => p.value), 0);
+  const fmt = (v: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(v);
+  const full = (v: number) => new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(v);
+  const label = `${spec.type === "line" ? "Line" : spec.type === "area" ? "Area" : "Bar"} chart of ${yLabel} by ${xLabel}, ${pts.length} points; highest ${fmt(hi)}.`;
+
+  // Named categories read best as horizontal bars: full names on the left, the value at the end of each bar.
+  if (spec.type === "bar" && !dates && !monthDays) {
+    const row = fs * 2.6, height = pts.length * row + 4;
+    const room = Math.floor((W * (narrow ? 0.42 : 0.36)) / (fs * 0.56));
+    const names = labels.map((l) => (l.length > room ? l.slice(0, room - 1).trimEnd() + "…" : l));
+    const left = Math.max(...names.map((n) => n.length), 3) * fs * 0.56 + 14;
+    const valueW = Math.max(...pts.map((p) => full(p.value).length), 1) * fs * 0.62 + 10;
+    const span = hi - lo || 1, x = (v: number) => left + ((W - left - valueW) * (v - lo)) / span;
+    return (
+      <svg ref={svgRef} role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className="mt-2 h-auto w-full text-muted-foreground">
+        {pts.map((p, i) => {
+          const top = i * row + 2;
+          return (<g key={i}>
+            <text x={left - 10} y={top + row / 2 + fs / 3} textAnchor="end" fontSize={fs} fill="currentColor"><title>{labels[i]}</title>{names[i]}</text>
+            <rect x={Math.min(x(p.value), x(0))} y={top + row * 0.18} width={Math.abs(x(p.value) - x(0))} height={row * 0.64} rx={1.5} className={p.value === hi ? "fill-signal" : "fill-primary"} />
+            <text x={Math.max(x(p.value), x(0)) + 6} y={top + row / 2 + fs / 3} fontSize={fs} fill="currentColor" fontFamily="var(--f-code), monospace">{full(p.value)}</text>
+          </g>);
+        })}
+        <line x1={x(0)} x2={x(0)} y1={0} y2={height} stroke="currentColor" opacity={0.6} />
+      </svg>
+    );
+  }
+
+  const ticks = niceTicks(lo, hi, 4, pts.every((p) => Number.isInteger(p.value)));
+  const min = ticks[0], span = ticks[ticks.length - 1] - min || 1;
+  const B = fs + 18, H = narrow ? 230 : wide ? 340 : compact ? 300 : 260;
   const y = (v: number) => T + (H - T - B) * (1 - (v - min) / span);
   const iw = W - L - R;
   const step = iw / pts.length;
-  const fmt = (v: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
-  const label = `${spec.type === "line" ? "Line" : spec.type === "area" ? "Area" : "Bar"} chart of ${yLabel} by ${xLabel}, ${pts.length} points; highest ${fmt(max)}.`;
-  const showEvery = Math.max(1, Math.ceil(dates ? pts.length / Math.floor(iw / (longest + 24)) : pts.length / 10));
+  const longest = Math.max(...labels.map((l) => l.length), 1) * fs * 0.6;
+  const showEvery = Math.max(1, Math.ceil(pts.length / Math.max(1, Math.floor(iw / (longest + 24)))));
+  const valued = spec.type === "bar" && pts.length <= (narrow ? 6 : 12);
   return (
     <svg ref={svgRef} role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full text-muted-foreground">
-      {[0, 0.5, 1].map((t) => { const v = min + span * t; return (<g key={t}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" /><text x={L - 6} y={y(v) + fs / 3} textAnchor="end" fontSize={fs} fill="currentColor" fontFamily="var(--f-code), monospace">{fmt(v)}</text></g>); })}
+      {ticks.map((v) => (<g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" /><text x={L - 6} y={y(v) + fs / 3} textAnchor="end" fontSize={fs} fill="currentColor" fontFamily="var(--f-code), monospace">{fmt(v)}</text></g>))}
       <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="currentColor" opacity={0.6} />
       {spec.type === "area" && pts.length > 0 && <polygon fill="var(--signal)" opacity={0.08} points={`${L + step / 2},${y(0)} ${pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} ${L + (pts.length - 1) * step + step / 2},${y(0)}`} />}
       {spec.type === "bar" ? pts.map((p, i) => (
-        <rect key={i} x={L + i * step + step * 0.15} width={step * 0.7} y={Math.min(y(p.value), y(0))} height={Math.abs(y(p.value) - y(0))} rx={1.5} className={p.value === max ? "fill-signal" : "fill-primary"} />
+        <rect key={i} x={L + i * step + step * 0.15} width={step * 0.7} y={Math.min(y(p.value), y(0))} height={Math.abs(y(p.value) - y(0))} rx={1.5} className={p.value === hi ? "fill-signal" : "fill-primary"} />
       )) : (
         <polyline fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-primary" points={pts.map((p, i) => `${L + i * step + step / 2},${y(p.value)}`).join(" ")} />
       )}
-      {spec.type !== "bar" && pts.length <= 40 && pts.map((p, i) => <circle key={i} cx={L + i * step + step / 2} cy={y(p.value)} r={3} className={p.value === max ? "fill-signal" : "fill-primary"} />)}
+      {spec.type !== "bar" && pts.length <= 40 && pts.map((p, i) => <circle key={i} cx={L + i * step + step / 2} cy={y(p.value)} r={3} className={p.value === hi ? "fill-signal" : "fill-primary"} />)}
+      {valued && pts.map((p, i) => <text key={i} x={L + i * step + step / 2} y={Math.min(y(p.value), y(0)) - 5} textAnchor="middle" fontSize={fs} fill="currentColor" fontFamily="var(--f-code), monospace">{fmt(p.value)}</text>)}
       {labels.map((l, i) => {
         if (i % showEvery !== 0) return null;
         const cx = L + i * step + step / 2;
-        return rotate
-          ? <text key={i} fontSize={fs} fill="currentColor" textAnchor="end" transform={`translate(${cx},${H - B + fs + 3}) rotate(-35)`}>{l}</text>
-          : <text key={i} fontSize={fs} fill="currentColor" textAnchor={dates && i === 0 ? "start" : "middle"} x={dates && i === 0 ? cx - step / 2 : cx} y={H - B + fs + 8}>{l}</text>;
+        const start = i === 0 && spec.type !== "bar";
+        return <text key={i} fontSize={fs} fill="currentColor" textAnchor={start ? "start" : "middle"} x={start ? cx - step / 2 : cx} y={H - B + fs + 8}>{l}</text>;
       })}
     </svg>
   );

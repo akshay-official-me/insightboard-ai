@@ -23,7 +23,7 @@ export function pickMeasures(s: Schema, own?: Measure[]): Measure[] {
   return s.columns.filter((c) => NUM_TYPE.test(c.type) && !NOT_ADDITIVE.test(c.name)).slice(0, 3).map((c) => ({ label: c.name.replace(/_/g, " "), expr: q(c.name) }));
 }
 
-const compact = (n: number, digits = 2) => new Intl.NumberFormat("en-US", { notation: Math.abs(n) >= 1e6 ? "compact" : "standard", maximumFractionDigits: Math.abs(n) >= 100 ? 0 : digits }).format(n);
+const compact = (n: number, digits = 2) => new Intl.NumberFormat("en-US", { notation: Math.abs(n) >= 1e6 ? "compact" : "standard", maximumFractionDigits: Math.abs(n) >= 1e6 ? 2 : Math.abs(n) >= 100 ? 0 : digits }).format(n);
 export const fmtNum = (n: number, f?: Measure["fmt"]) => (f === "money" ? `${n < 0 ? "-" : ""}$${compact(Math.abs(n), 0)}` : f === "pct" ? `${compact(n)}%` : compact(n));
 /** "2025-12-01" -> "Dec 2025". */
 export const monthName = (iso: string) => new Date(`${iso.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });

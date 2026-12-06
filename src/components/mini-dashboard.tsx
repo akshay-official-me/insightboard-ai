@@ -9,7 +9,7 @@ import type { DashChart, Kpi } from "@/lib/datasets";
 const fmtN = (v: unknown, f?: Kpi["fmt"]) => {
   const n = Number(v);
   if (!Number.isFinite(n)) return "n/a";
-  if (f === "money") return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: Math.abs(n) >= 1e6 ? "compact" : "standard", maximumFractionDigits: 0 }).format(n);
+  if (f === "money") return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: Math.abs(n) >= 1e6 ? "compact" : "standard", maximumFractionDigits: Math.abs(n) >= 1e6 ? 2 : 0 }).format(n);
   if (f === "pct") return `${n}%`;
   return new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(n);
 };
