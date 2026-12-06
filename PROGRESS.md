@@ -22,3 +22,4 @@ Product upgrade wave 1 (1 Dec 2026): multi-page SaaS (landing, signin, 12 app pa
 Next: QA PASS (QA.md). Unverified: BYO-key live paths, WebKit, real-device 360px, Firefox axe, competitor claims for Julius/Tableau Pulse/Power BI (marked unverified in COMPETITORS.md).
 5 Dec: notebook redesign (contents-page nav, answer-first notebook cells, phone-sized charts, new landing). lint, tsc, 125 unit, 18 e2e pass (4 Firefox axe skipped).
 6 Dec: after Design QA (6.4): question index is the sidebar, $1.57M and $ answers, round ticks, horizontal named bars with values, readable dates. lint, tsc, unit, e2e (18 pass, 4 skipped) green.
+- 6 Dec: Design QA 7.1 FAIL on 04dcf25. Next: best-months chart order, duplicate question nav, top bar/Today row/landing structure, $ on Today, labels (see ../_qa/DESIGN-REVIEW-redesign.md).
