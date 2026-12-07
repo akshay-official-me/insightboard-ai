@@ -27,7 +27,7 @@ export const DATASETS: Dataset[] = [
     recorded: RECORDED, ...salesDashboard, measures: [{ label: "revenue", expr: "units * unit_price", fmt: "money" }, { label: "units sold", expr: "units", fmt: "int" }],
     followUps: [
       { after: "rev-region", id: "fu-top-region-month", question: "Show monthly revenue for the top region only", sql: `SELECT ${M} AS month, ROUND(SUM(units * unit_price), 2) AS revenue FROM sales WHERE region = (SELECT region FROM sales GROUP BY region ORDER BY SUM(units * unit_price) DESC LIMIT 1) GROUP BY month ORDER BY month`, explanation: "Same revenue measure as before, but filtered to the region that came out on top, month by month." },
-      { after: "monthly", id: "fu-best-months", question: "Which 3 months were the best?", sql: `SELECT ${M} AS month, ROUND(SUM(units * unit_price), 2) AS revenue FROM sales GROUP BY month ORDER BY revenue DESC LIMIT 3`, explanation: "The monthly totals from the previous result, sorted high to low, keeping the top three." },
+      { after: "monthly", id: "fu-best-months", question: "Which 3 months were the best?", sql: `SELECT ${M} AS month, ROUND(SUM(units * unit_price), 2) AS revenue FROM sales GROUP BY month ORDER BY revenue DESC LIMIT 3`, explanation: "Revenue added up by month, sorted high to low, keeping the top three." },
       { after: "top-products", id: "fu-product-revenue", question: "What is the revenue of those top products?", sql: `SELECT product, ROUND(SUM(units * unit_price), 2) AS revenue FROM sales WHERE product IN (SELECT product FROM sales GROUP BY product ORDER BY SUM(units) DESC LIMIT 5) GROUP BY product ORDER BY revenue DESC`, explanation: "Revenue for the five products that sold the most units." },
     ],
   },

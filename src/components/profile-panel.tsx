@@ -25,9 +25,9 @@ export function ProfilePanel({ schema }: { schema: Schema }) {
           <tbody>{rows.map((r) => (
             <tr key={r.name} className="border-t border-border">
               <th scope="row" className="px-2 py-1.5 font-medium">{r.name}</th><td className="px-2 py-1.5">{r.type.toLowerCase()}</td>
-              <td className="px-2 py-1.5 tabular-nums">{r.nulls ? <strong>{n(r.nulls)}</strong> : 0}</td><td className="px-2 py-1.5 tabular-nums">{n(r.distinct)}</td>
+              <td className="px-2 py-1.5">{r.nulls ? <strong>{n(r.nulls)}</strong> : 0}</td><td className="px-2 py-1.5">{n(r.distinct)}</td>
               <td className="max-w-28 truncate px-2 py-1.5" title={r.min}>{r.min}</td><td className="max-w-28 truncate px-2 py-1.5" title={r.max}>{r.max}</td>
-              <td className="px-2 py-1.5 tabular-nums">{r.mean === undefined ? "" : n(r.mean)}</td><td className="px-2 py-1.5 tabular-nums">{r.outliers === undefined ? "" : r.outliers ? <strong>{n(r.outliers)}</strong> : 0}</td>
+              <td className="px-2 py-1.5">{r.mean === undefined ? "" : n(r.mean)}</td><td className="px-2 py-1.5">{r.outliers === undefined ? "" : r.outliers ? <strong>{n(r.outliers)}</strong> : 0}</td>
             </tr>))}</tbody>
         </table>
       </div>

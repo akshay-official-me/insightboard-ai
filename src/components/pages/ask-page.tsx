@@ -201,7 +201,7 @@ export function AskPage() {
                   <div>
                     <div ref={chartBox}><ResultChart spec={shownSpec} rows={run.result.rows} xLabel={run.result.columns[shownSpec.x]} yLabel={run.result.columns[shownSpec.y]} /></div>
                     <div role="group" aria-label="Chart type" className="mt-2 flex flex-wrap items-center gap-1">
-                      {chartChoices(spec, isRankedDates(run.result.rows.map((r) => String(r[spec!.x])))).map((t) => <button key={t} className={`min-h-11 min-w-14 rounded-full px-3 text-xs font-medium ${shownSpec.type === t ? "bg-foreground text-background" : "hover:bg-muted"}`} aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</button>)}
+                      {chartChoices(spec, isRankedDates(run.result.rows.map((r) => String(r[spec!.x])))).filter((_, __, all) => all.length > 1).map((t) => <button key={t} className={`min-h-11 min-w-14 rounded-full px-3 text-xs font-medium ${shownSpec.type === t ? "bg-foreground text-background" : "hover:bg-muted"}`} aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</button>)}
                       <button className="ml-auto inline-flex min-h-11 items-center gap-1.5 px-2 text-xs underline-offset-2 hover:underline" onClick={() => void downloadChartPNG(chartBox.current, "insightboard-chart.png").then(() => w.toast("Chart PNG downloaded.")).catch((e) => w.toast((e as Error).message, "error"))}><Glyph name="download" size={14} />Download PNG</button>
                     </div>
                   </div>
@@ -211,7 +211,7 @@ export function AskPage() {
                   <div tabIndex={0} role="region" aria-label="Result rows" className="max-h-80 overflow-auto">
                     <table className="w-full text-left text-sm"><caption className="sr-only">Query result</caption>
                       <thead className="sticky top-0 bg-card"><tr className="border-b-2 border-foreground">{run.result.columns.map((c, j) => <th key={c} scope="col" className={`px-2 py-2 font-semibold ${typeof run.result.rows[0]?.[j] === "number" ? "text-right" : ""}`}>{c.replace(/_/g, " ")}</th>)}</tr></thead>
-                      <tbody>{run.result.rows.map((r, i) => <tr key={i} className="border-b border-border">{r.map((v, j) => <td key={j} className={`px-2 py-2 tabular-nums ${typeof v === "number" ? "text-right font-mono text-[13px]" : ""}`}>{fmt(v)}</td>)}</tr>)}</tbody></table>
+                      <tbody>{run.result.rows.map((r, i) => <tr key={i} className="border-b border-border">{r.map((v, j) => <td key={j} className={`px-2 py-2 ${typeof v === "number" ? "text-right font-mono text-[13px]" : ""}`}>{fmt(v)}</td>)}</tr>)}</tbody></table>
                   </div>
                 </details>
                 <details className="border-y border-border"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Show the SQL</summary><pre className="mb-3 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{run.sql}</pre></details>

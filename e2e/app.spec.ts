@@ -93,3 +93,14 @@ test("one question list with stable numbers, one ask line, and best months drawn
   const after = await index.getByRole("listitem").allInnerTexts();
   expect(after.map((t) => t.replace(/\s*✓.*$/s, ""))).toEqual(before.map((t) => t.replace(/\s*✓.*$/s, "")));
 });
+
+test("landing keeps a saved dark theme over repeated loads, with no page errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  for (let i = 0; i < 20; i++) {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("html")).toHaveClass(/dark/);
+  }
+  expect(errors).toEqual([]);
+});

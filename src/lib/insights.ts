@@ -45,6 +45,12 @@ export function headline(columns: string[], rows: unknown[][], money = false): H
     const ch = ((last.v - first.v) / Math.abs(first.v)) * 100;
     return say(`${name[0].toUpperCase()}${name.slice(1)} `, `${ch >= 0 ? "rose" : "fell"} ${fmt(Math.round(Math.abs(ch) * 10) / 10)}%`, `, from ${cash(columns[yi], first.v)} in ${label(first.l)} to ${cash(columns[yi], last.v)} in ${label(last.l)}.`);
   }
+  // A short "top months" list was asked for as a list, so the sentence names every month in it.
+  const ranked = isTime && !ordered && columns.length === 2 && pts.length > 1 && pts.length <= 6 && pts.every((p, i) => i === 0 || pts[i - 1].v >= p.v);
+  if (ranked) {
+    const names = pts.map((p) => label(p.l));
+    return say("", `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`, ` had the highest ${name}: ${pts.map((p) => cash(columns[yi], p.v)).join(", ")}.`);
+  }
   const hi = pts.reduce((a, b) => (b.v > a.v ? b : a));
   const who = columns.length > 2 && typeof rows[0][1] === "string" ? `${label(hi.l)}` : label(hi.l);
   return say("", who, ` has the highest ${name}: ${cash(columns[yi], hi.v)}.`);

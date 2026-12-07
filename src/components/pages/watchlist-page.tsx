@@ -56,7 +56,7 @@ export function WatchlistPage() {
           <li key={a.id}><Card className={a.firing ? "!border-t-signal" : ""}>
             <div className="flex items-start justify-between gap-2"><h2 className="text-base font-semibold [overflow-wrap:anywhere]">{a.name}</h2>
               <label className="inline-flex min-h-11 shrink-0 items-center gap-2 text-xs"><input type="checkbox" className="h-5 w-5" checked={a.enabled} onChange={(e) => { setRule(a.id, { enabled: e.target.checked, ...(e.target.checked ? {} : { firing: false }) }); w.log("alert", `${e.target.checked ? "Enabled" : "Paused"} alert “${a.name}”`); }} />On</label></div>
-            <p className="mt-1 font-display text-3xl font-semibold tabular-nums">{fmtV(a.lastValue, a.fmt)}</p>
+            <p className="mt-1 font-display text-3xl font-semibold">{fmtV(a.lastValue, a.fmt)}</p>
             <p className="text-xs text-muted-foreground">Fires when {a.op === "<" ? "below" : "above"} {fmtV(a.threshold, a.fmt)} · table <span className="font-mono">{a.table}</span>{a.lastAt ? ` · checked ${ago(a.lastAt)}` : ""}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">{a.firing ? <Badge className="!border-signal !text-signal">▲ Firing</Badge> : a.lastValue !== undefined ? <Badge>● OK</Badge> : <Badge>Not checked</Badge>}{!a.enabled && <Badge>Paused</Badge>}
               <Button variant="ghost" className="ml-auto !px-2" aria-label={`Delete alert ${a.name}`} onClick={() => { const prev = w.alerts; w.setAlerts(w.alerts.filter((x) => x.id !== a.id)); w.toast("Alert deleted.", "ok", () => w.setAlerts(prev)); }}><Glyph name="trash" size={16} /></Button></div>

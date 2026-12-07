@@ -31,7 +31,7 @@ export function BillingPage() {
               <Button className="mt-4 w-full" variant={p.id === plan.id ? "outline" : "primary"} disabled={p.id === plan.id} onClick={() => setPick(p.id)}>{p.id === plan.id ? "Your plan" : PLANS.indexOf(p) > PLANS.indexOf(plan) ? `Upgrade to ${p.id}` : `Switch to ${p.id}`}</Button></Card></li>))}</ul></section>
         <Card><h2 className="text-lg font-semibold">Invoices</h2><p className="text-xs text-muted-foreground">Sample invoices, for layout only.</p>
           <table className="mt-2 w-full text-left text-sm"><caption className="sr-only">Sample invoices</caption><thead><tr className="text-xs text-muted-foreground"><th scope="col" className="py-1 font-medium">Invoice</th><th scope="col" className="font-medium">Date</th><th scope="col" className="text-right font-medium">Amount</th></tr></thead>
-            <tbody>{INVOICES.map(([n, d, a]) => <tr key={n} className="border-t border-border"><td className="py-2 font-mono text-xs">{n}</td><td>{d}</td><td className="text-right tabular-nums">{a}</td></tr>)}</tbody></table></Card>
+            <tbody>{INVOICES.map(([n, d, a]) => <tr key={n} className="border-t border-border"><td className="py-2 font-mono text-xs">{n}</td><td>{d}</td><td className="text-right">{a}</td></tr>)}</tbody></table></Card>
       </div>
       <Modal open={!!pick} onClose={() => setPick(null)} title={`Switch to ${pick}`}>
         <p className="text-sm">This changes the plan label and the limits shown on this page. <strong>No payment is taken</strong> because this demo has no billing system.</p>

@@ -4,6 +4,7 @@
 /* "The question notebook": dot-grid paper, aubergine ink, a yellow highlighter on every answer, tangerine pen for what matters.
    Dark = the same notebook under a desk lamp; each palette is drawn on its own. */
 :root {
+  color-scheme: light; accent-color: var(--primary);
   --background: #f3f2ee;
   --foreground: #231a30;
   --muted: #eae8e1;
@@ -21,6 +22,7 @@
   --chart-grid: #231a301c;
 }
 .dark {
+  color-scheme: dark;
   --background: #15101c;
   --foreground: #efeaf6;
   --muted: #251d31;
@@ -60,7 +62,6 @@
 }
 
 body { background: var(--background) radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 22px 22px; color: var(--foreground); font-family: var(--font-sans); }
-td, dd { font-variant-numeric: tabular-nums; }
 h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.022em; }
 h1 { font-weight: 800; } h2 { font-weight: 700; }
 pre, textarea#sql, .font-mono { font-family: var(--f-code), ui-monospace, monospace; }

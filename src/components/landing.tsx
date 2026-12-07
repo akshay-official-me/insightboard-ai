@@ -1,4 +1,6 @@
+"use client"; // On purpose: as a server tree this page arrives in lazy pieces, which intermittently broke hydration (React #418).
 import type { ReactNode } from "react";
+import type { Entry } from "@/lib/landing-data";
 import Link from "next/link";
 import { Hero } from "@/components/hero";
 import { DemoButton } from "@/components/demo-button";
@@ -31,7 +33,7 @@ function Spread({ id, title, note, children }: { id?: string; title: string; not
   );
 }
 
-export function Landing() {
+export function Landing({ entries }: { entries: Entry[] }) {
   return (
     <>
       <ShareRedirect />
@@ -44,7 +46,7 @@ export function Landing() {
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8">
-        <Hero />
+        <Hero entries={entries} />
         <div className="mt-14">
           <Spread id="features" title="What stays on the page" note="Bring a CSV, ask, keep the answer">
             <dl className="gap-x-10 md:columns-2">{NOTES.map(([t, d]) => (
@@ -58,7 +60,7 @@ export function Landing() {
                 <tr key={p.id} className="border-b border-border align-baseline first:border-t">
                   <th scope="row" className="w-20 py-4 pr-3 text-xl font-bold sm:w-28">{p.id}</th>
                   <td className="py-4 pr-3 text-sm"><span className="block font-medium">{p.blurb}</span><span className="text-muted-foreground">{p.feats.join(" · ")}</span></td>
-                  <td className="whitespace-nowrap py-4 text-right text-2xl font-extrabold tabular-nums sm:text-3xl">{p.price}<span className="sr-only"> per seat per month</span></td>
+                  <td className="whitespace-nowrap py-4 text-right text-2xl font-extrabold sm:text-3xl">{p.price}<span className="sr-only"> per seat per month</span></td>
                 </tr>))}</tbody>
             </table>
             <p className="kicker mt-3">Prices are per seat, per month</p>

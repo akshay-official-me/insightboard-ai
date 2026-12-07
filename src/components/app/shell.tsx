@@ -13,7 +13,7 @@ import { NAV, labelFor } from "./nav";
 import { QuestionIndex } from "./question-index";
 import { DATASETS } from "@/lib/datasets";
 
-const TABS = [["/app/", "Today"], ["/app/library/", "Library"], ["/app/dashboards/", "Boards"], ["/app/watchlist/", "Watch"], ["/app/data/", "Data"]] as const;
+const TABS = [["/app/", "Today"], ["/app/library/", "Library"], ["/app/dashboards/", "Dashboards"], ["/app/watchlist/", "Watch"], ["/app/data/", "Data"]] as const;
 const BACK = ["/app/analytics/", "/app/activity/", "/app/team/", "/app/integrations/", "/app/billing/", "/app/settings/"];
 const isHere = (path: string, href: string) => (href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(href.slice(0, -1)));
 const backItems = () => NAV.flatMap((g) => g.items).filter((n) => BACK.includes(n.href));
@@ -23,7 +23,7 @@ function Dividers({ vertical = false, onNavigate }: { vertical?: boolean; onNavi
   const path = usePathname();
   const w = useWorkspace();
   const inBack = BACK.some((b) => isHere(path, b));
-  const tabs: { href: string; label: string; on: boolean }[] = [...TABS.map(([href, label]) => ({ href, label, on: isHere(path, href) })), { href: "/app/settings/", label: "Back matter", on: inBack }];
+  const tabs: { href: string; label: string; on: boolean }[] = [...TABS.map(([href, label]) => ({ href, label, on: isHere(path, href) })), { href: "/app/settings/", label: "Workspace", on: inBack }];
   return (
     <nav aria-label="Sections">
       <ul className={vertical ? "flex flex-col gap-1.5" : "grid grid-cols-3 gap-1.5"}>{tabs.map((t) => (
@@ -165,8 +165,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <main id="main" className="app-main mx-auto w-full min-w-0 max-w-5xl flex-1 px-3 py-6 sm:px-6 sm:py-8 lg:pl-10">
           {inBack && (
-            <nav aria-label="Back matter" className="app-chrome mb-5"><ul className="flex flex-wrap gap-x-5">{backItems().map((n) => (
-              <li key={n.href}><Link href={n.href} aria-current={isHere(path, n.href) ? "page" : undefined} className="nav-link flex min-h-11 min-w-11 items-center text-sm hover:text-signal"><span className="nav-label">{n.label}</span></Link></li>))}</ul></nav>
+            <nav aria-label="Workspace" className="app-chrome mb-5 border-b border-border bg-background"><ul className="flex flex-wrap gap-x-1">{backItems().map((n) => (
+              <li key={n.href}><Link href={n.href} aria-current={isHere(path, n.href) ? "page" : undefined} className="nav-link flex min-h-11 min-w-11 items-center justify-center px-2.5 text-sm hover:text-signal"><span className="nav-label">{n.label}</span></Link></li>))}</ul></nav>
           )}
           {children}
         </main>

@@ -86,7 +86,7 @@ export function Stat({ label, value, note, tone }: { label: string; value: React
   return (
     <div className="min-w-0 min-w-0 border-t-2 border-foreground pt-2">
       <p className="kicker">{label}</p>
-      <p className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">{value}</p>
+      <p className="mt-1 font-display text-3xl font-semibold leading-none">{value}</p>
       {note && <p className={cn("mt-1.5 text-xs", tone === "down" ? "text-signal" : "text-muted-foreground")}>{note}</p>}
     </div>
   );

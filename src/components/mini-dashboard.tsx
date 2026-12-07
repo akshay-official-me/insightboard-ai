@@ -27,7 +27,7 @@ export function MiniChart({ title, res, type, onRemove, wide }: { title: string;
   const y = res.columns.findIndex((_, i) => i > 0 && typeof res.rows[0]?.[i] === "number");
   return (
     <figure className={`min-w-0 break-inside-avoid rounded-lg border border-border bg-background/40 p-3 ${wide ? "md:col-span-2" : ""}`}>
-      <figcaption className="flex items-start justify-between gap-2 text-sm font-medium"><span className="[overflow-wrap:anywhere]">{title}</span>
+      <figcaption className="flex items-center justify-between gap-2 text-sm font-medium"><span className="[overflow-wrap:anywhere]">{title}</span>
         {onRemove && <button className="print:hidden min-h-11 min-w-11 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground" aria-label={`Remove from dashboard: ${title}`} onClick={onRemove}>Remove</button>}
       </figcaption>
       {y < 0 || res.rows.length < 1 ? <p className="mt-2 text-sm text-muted-foreground">Nothing to chart for this query.</p> : (
@@ -36,7 +36,7 @@ export function MiniChart({ title, res, type, onRemove, wide }: { title: string;
           <details className="mt-1 print:hidden"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
             <div tabIndex={0} role="region" aria-label={`${title} data`} className="max-h-48 overflow-auto"><table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption>
               <thead><tr>{res.columns.map((c) => <th key={c} scope="col" className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
-              <tbody>{res.rows.slice(0, 50).map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-2 py-1 tabular-nums">{typeof v === "number" ? fmtN(v, isMoney(res.columns[j]) ? "money" : undefined) : String(v ?? "")}</td>)}</tr>)}</tbody></table></div>
+              <tbody>{res.rows.slice(0, 50).map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-2 py-1">{typeof v === "number" ? fmtN(v, isMoney(res.columns[j]) ? "money" : undefined) : String(v ?? "")}</td>)}</tr>)}</tbody></table></div>
           </details>
         </>
       )}
@@ -59,7 +59,7 @@ export function Dashboard({ title, kpis, charts, version }: { title: string; kpi
       {!state ? <p className="mt-2 text-sm text-muted-foreground" role="status">Building dashboard…</p> : (
         <>
           <p className="mt-3 text-lg leading-relaxed" data-testid="in-short">{state.k.map(({ item, res, err }, i) => (
-            <span key={item.label}>{i === 0 ? "" : ", "}{i === 0 ? item.label : item.label.replace(/^Avg\b/, "average").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}{" "}<strong className="whitespace-nowrap font-bold tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</strong></span>))}.</p>
+            <span key={item.label}>{i === 0 ? "" : ", "}{i === 0 ? item.label : item.label.replace(/^Avg\b/, "average").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}{" "}<strong className="whitespace-nowrap font-bold">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</strong></span>))}.</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {state.c.map(({ item, res, err }, i) => err || !res ? <p key={item.title} className="text-sm text-muted-foreground">{item.title}: could not be built ({err}).</p> : <MiniChart key={item.title} title={item.title} res={res} type={item.type} wide={i === 0 && state.c.length % 2 === 1} />)}
           </div>

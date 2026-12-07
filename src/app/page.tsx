@@ -1,2 +1,3 @@
 import { Landing } from "@/components/landing";
-export default function Home() { return <Landing />; }
+import { entries } from "@/lib/landing-data";
+export default function Home() { return <Landing entries={entries()} />; }
