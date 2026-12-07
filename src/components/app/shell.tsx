@@ -9,40 +9,59 @@ import { ThemeToggle } from "@/components/kit/theme-toggle";
 import { Skeleton, ago } from "@/components/kit/primitives";
 import { useWorkspace } from "@/lib/workspace";
 import { CommandPalette } from "./palette";
-import { NAV, labelFor, type NavItem } from "./nav";
+import { NAV, labelFor } from "./nav";
+import { QuestionIndex } from "./question-index";
 import { DATASETS } from "@/lib/datasets";
 
-const MAIN = ["/app/", "/app/library/", "/app/dashboards/", "/app/watchlist/", "/app/data/"];
+const TABS = [["/app/", "Today"], ["/app/library/", "Library"], ["/app/dashboards/", "Boards"], ["/app/watchlist/", "Watch"], ["/app/data/", "Data"]] as const;
+const BACK = ["/app/analytics/", "/app/activity/", "/app/team/", "/app/integrations/", "/app/billing/", "/app/settings/"];
+const isHere = (path: string, href: string) => (href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(href.slice(0, -1)));
+const backItems = () => NAV.flatMap((g) => g.items).filter((n) => BACK.includes(n.href));
 
-/** The notebook's question index is the navigation; every other page sits under it as a bookmark. */
-function Nav({ onNavigate }: { onNavigate?: () => void }) {
+/** Physical divider tabs: down the right edge of the page on wide screens, a row inside the menu on phones. */
+function Dividers({ vertical = false, onNavigate }: { vertical?: boolean; onNavigate?: () => void }) {
   const path = usePathname();
   const w = useWorkspace();
-  const recorded = (w.dataset ?? DATASETS[0]).recorded.map((r) => r.question);
-  const asked = w.history.filter((h) => h.kind === "question" && recorded.includes(h.text)).map((h) => h.text); // only ones demo mode can answer again
-  const questions = [...new Set([...asked.slice(0, 3), ...recorded])].slice(0, 6);
-  const onAsk = path.startsWith("/app/ask");
-  const items = NAV.flatMap((g) => g.items);
-  const main = items.filter((n) => MAIN.includes(n.href)), more = items.filter((n) => !MAIN.includes(n.href) && n.href !== "/app/ask/");
-  const current = (href: string) => (href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(href.slice(0, -1)));
-  const link = (n: NavItem) => (
-    <li key={n.href}><Link href={n.href} onClick={onNavigate} aria-current={current(n.href) ? "page" : undefined} className="nav-link flex min-h-11 items-center gap-2 text-sm text-foreground hover:text-signal"><span className="nav-label">{n.label}</span>
-      {n.href === "/app/watchlist/" && w.alerts.some((x) => x.firing) && <span className="ml-auto rounded-sm bg-signal px-1.5 font-mono text-[10px] text-background">FIRING</span>}</Link></li>
-  );
+  const inBack = BACK.some((b) => isHere(path, b));
+  const tabs: { href: string; label: string; on: boolean }[] = [...TABS.map(([href, label]) => ({ href, label, on: isHere(path, href) })), { href: "/app/settings/", label: "Back matter", on: inBack }];
   return (
-    <nav aria-label="Workspace" tabIndex={-1} className="flex-1 overflow-y-auto px-4 pb-4">
-      <Link href="/app/ask/" onClick={onNavigate} aria-current={onAsk ? "page" : undefined} className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/85"><Glyph name="plus" size={16} />Ask</Link>
-      <p className="kicker mt-5 border-b border-border pb-1">Questions</p>
-      <ol className="divide-y divide-dotted divide-border">{questions.map((text, i) => (
-        <li key={text}><Link href={`/app/ask/?q=${encodeURIComponent(text)}`} onClick={(e) => { onNavigate?.(); if (onAsk) { e.preventDefault(); window.dispatchEvent(new CustomEvent("ib:ask", { detail: text })); } }}
-          className="group flex min-h-11 items-start gap-2.5 py-2.5 text-[13px] leading-snug hover:text-signal"><span aria-hidden="true" className="kicker w-5 shrink-0 text-signal">{String(i + 1).padStart(2, "0")}</span><span className="line-clamp-2">{text}</span></Link></li>
-      ))}</ol>
-      <p className="kicker mt-5 border-b border-border pb-1">Notebook</p>
-      <ul>{main.map(link)}</ul>
-      <details className="group mt-2 border-t border-border" open={more.some((n) => current(n.href)) || undefined}>
-        <summary className="kicker flex min-h-11 cursor-pointer items-center justify-between">Workspace pages<Glyph name="down" size={14} className="transition-transform group-open:rotate-180" /></summary>
-        <ul>{more.map(link)}</ul>
-      </details>
+    <nav aria-label="Sections">
+      <ul className={vertical ? "flex flex-col gap-1.5" : "grid grid-cols-3 gap-1.5"}>{tabs.map((t) => (
+        <li key={t.label}><Link href={t.href} onClick={onNavigate} aria-current={t.on ? "page" : undefined}
+          className={`divider-tab ${vertical ? "divider-tab-v" : "flex min-h-11 items-center justify-center rounded-lg border border-border px-2"} text-[13px] font-semibold`}>
+          {t.label}{t.href === "/app/watchlist/" && w.alerts.some((x) => x.firing) && <><span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-signal" /><span className="sr-only">, alert firing</span></>}</Link></li>
+      ))}</ul>
+    </nav>
+  );
+}
+
+/** Search, alerts, theme and account live at the foot of the contents page. */
+function Pocket({ onFind, onNavigate }: { onFind: () => void; onNavigate?: () => void }) {
+  const w = useWorkspace();
+  const r = useRouter();
+  const btn = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted";
+  return (
+    <div className="border-t border-border p-4">
+      <p className="text-xs leading-snug"><span className="block font-medium">{w.session?.name} · {w.session?.role}</span><span className="text-muted-foreground">{w.prefs.workspace} · sample data</span></p>
+      <div className="mt-2.5 flex gap-2">
+        <button onClick={() => { onNavigate?.(); onFind(); }} className={btn} aria-label="Search or jump to (Control or Command K)" title="Search or jump to (⌘K)"><Glyph name="search" /></button>
+        <Bell />
+        <ThemeToggle />
+        <button aria-label="Sign out" title="Sign out" onClick={() => { w.signOut(); r.push("/"); }} className={btn}><Glyph name="out" /></button>
+      </div>
+    </div>
+  );
+}
+
+function Contents({ onNavigate }: { onNavigate?: () => void }) {
+  const path = usePathname();
+  const w = useWorkspace();
+  const own = !(path === "/app/" || path === "/app" || path.startsWith("/app/ask"));
+  return (
+    <nav aria-label="Question contents" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
+      <p className="kicker border-b border-border pb-1">Contents · {(w.dataset ?? DATASETS[0]).label}</p>
+      <QuestionIndex onNavigate={onNavigate} />
+      {own && <Link href="/app/ask/" onClick={onNavigate} className="mt-1 flex min-h-11 items-center gap-2.5 border-t border-border text-[13px] font-semibold hover:text-signal"><span aria-hidden="true" className="kicker w-5 text-signal">+</span>Write your own question</Link>}
     </nav>
   );
 }
@@ -65,7 +84,7 @@ function Bell() {
         <Glyph name="bell" />{unread > 0 && <span className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-signal px-1 text-center font-mono text-[10px] leading-4 text-background">{unread}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label="Notifications" className="rise absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-lg border border-border border-t-2 border-t-signal bg-card shadow-xl">
+        <div role="dialog" aria-label="Notifications" className="rise absolute bottom-full -left-14 z-50 mb-2 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-border border-t-2 border-t-signal bg-card shadow-xl">
           <div className="flex items-center justify-between border-b border-border px-3 py-2"><p className="font-display font-semibold">Notifications</p>
             <button className="min-h-11 px-2 text-xs underline-offset-2 hover:underline disabled:opacity-50" disabled={!unread} onClick={() => w.markNotes(true)}>Mark all read</button></div>
           <ul className="max-h-80 overflow-auto">
@@ -118,41 +137,42 @@ export function AppShell({ children }: { children: ReactNode }) {
   const brand = (
     <Link href="/app/" className="flex min-h-11 items-center gap-2.5 px-4"><Logo /><span className="font-display text-lg font-extrabold leading-none tracking-tight">InsightBoard</span></Link>
   );
+  const inBack = BACK.some((b) => isHere(path, b));
   return (
-    <div className="flex min-h-screen print:block">
+    <div className="flex min-h-screen flex-col lg:flex-row print:block">
       <a href="#main" className="app-chrome sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-      <aside className="app-chrome sticky top-0 z-40 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
+      <aside aria-label="Contents page" className="app-chrome sticky top-0 z-40 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
         <span aria-hidden="true" className="spine" />
         <div className="border-b border-border py-3">{brand}</div>
-        <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav /></div>
-        <div className="border-t border-border p-4 text-xs"><p className="kicker">Workspace</p><p className="mt-0.5 truncate font-medium">{w.prefs.workspace}</p><p className="text-muted-foreground">Sample data · demo plan</p></div>
+        <Contents />
+        <Pocket onFind={() => setCmd(true)} />
       </aside>
+      <header className="app-chrome flex items-center justify-between border-b border-border bg-card py-2 pr-3 lg:hidden">
+        {brand}
+        <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 px-3 text-sm font-semibold hover:bg-muted"><Glyph name="menu" />Contents</button>
+      </header>
       {drawer && (
         <div className="app-chrome fixed inset-0 z-50 lg:hidden" onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(false); }}>
           <div className="absolute inset-0 bg-foreground/40" aria-hidden="true" />
-          <aside role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-card" onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
+          <aside role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-80 max-w-[90vw] flex-col overflow-y-auto border-r border-border bg-card" onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
             <div className="flex items-center justify-between border-b border-border py-3 pr-2">{brand}<button aria-label="Close menu" data-autofocus autoFocus onClick={() => setDrawer(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center"><Glyph name="close" /></button></div>
-            <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav onNavigate={() => setDrawer(false)} /></div>
+            <div className="px-4 pt-4"><Dividers onNavigate={() => setDrawer(false)} /></div>
+            <div className="flex-1"><Contents onNavigate={() => setDrawer(false)} /></div>
+            <Pocket onFind={() => setCmd(true)} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-6 lg:pl-8">
-          <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
-          <p className="kicker min-w-0 flex-1 truncate"><span className="hidden sm:inline">{w.prefs.workspace} · </span>{here?.label ?? "Workspace"}</p>
-          <button onClick={() => setCmd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
-            <Glyph name="search" /><span className="hidden sm:inline">Search or jump to…</span><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd></button>
-          <Bell />
-          <ThemeToggle />
-          <div className="hidden items-center gap-2 border-l border-border pl-3 sm:flex">
-            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-mono text-xs text-primary-foreground">{w.session.name.split(" ").map((x) => x[0]).join("")}</span>
-            <span className="text-xs leading-tight"><span className="block font-medium">{w.session.name}</span><span className="text-muted-foreground">{w.session.role}</span></span>
-            <button aria-label="Sign out" onClick={() => { w.signOut(); r.push("/"); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-muted"><Glyph name="out" /></button>
-          </div>
-        </header>
-        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-9 lg:pl-9">{children}</main>
-        <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
+        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-5xl flex-1 px-3 py-6 sm:px-6 sm:py-8 lg:pl-10">
+          {inBack && (
+            <nav aria-label="Back matter" className="app-chrome mb-5"><ul className="flex flex-wrap gap-x-5">{backItems().map((n) => (
+              <li key={n.href}><Link href={n.href} aria-current={isHere(path, n.href) ? "page" : undefined} className="nav-link flex min-h-11 min-w-11 items-center text-sm hover:text-signal"><span className="nav-label">{n.label}</span></Link></li>))}</ul></nav>
+          )}
+          {children}
+        </main>
+        <footer className="app-chrome border-t border-border px-3 py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
       </div>
+      <div className="app-chrome sticky top-0 hidden h-screen shrink-0 pt-8 lg:block"><Dividers vertical /></div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />
       <Toasts />
     </div>

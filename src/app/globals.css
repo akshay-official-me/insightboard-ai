@@ -115,3 +115,11 @@ button:active:not(:disabled) { transform: translateY(1px); }
 @media print { .app-chrome { display: none !important; } .app-main { padding: 0 !important; } }
 @keyframes across { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .bar-x { transform-origin: left; animation: across 700ms cubic-bezier(.2,.7,.2,1) both; }
+
+/* Divider tabs sticking out of the right edge of the notebook. */
+.divider-tab[aria-current="page"] { background: var(--marker); color: var(--foreground); border-color: transparent; }
+.divider-tab-v { display: flex; align-items: center; justify-content: center; gap: 0.5rem; writing-mode: vertical-rl; width: 2.75rem; min-height: 5rem; padding: 0.75rem 0; border: 1px solid var(--border); border-right: 0; border-radius: 0.625rem 0 0 0.625rem; background: var(--card); margin-left: 0.25rem; transition: margin 160ms ease; }
+.divider-tab-v:hover, .divider-tab-v[aria-current="page"] { margin-left: 0; width: 3rem; }
+@media (prefers-reduced-motion: reduce) { .divider-tab-v { transition: none; } }
+/* The day's one place to write a question. */
+.writeline { border: 0; border-bottom: 2px solid var(--foreground); border-radius: 0; background: transparent; }

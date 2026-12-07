@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { suggestChart, chartPoints } from "@/lib/chart";
+import { suggestChart, chartPoints, chartChoices, axisLabel, isMoney } from "@/lib/chart";
 import { addSaved, loadSaved, persistSaved, removeSaved } from "@/lib/saved";
 import { RECORDED, findRecorded } from "@/lib/demo";
 import { guardSQL } from "@/lib/sql-guard";
@@ -67,5 +67,21 @@ describe("prompt hardening", () => {
   it("caps long cells in the sample rows", () => {
     const p = buildSystemPrompt({ ...schema, sample: [["x".repeat(500)]] });
     expect(p).not.toContain("x".repeat(101));
+  });
+});
+
+describe("chart honesty", () => {
+  const best = [["2025-12", 9], ["2025-10", 7], ["2025-08", 5]];
+  it("draws a ranking of months as bars only, never as a line running back in time", () => {
+    const spec = suggestChart(["month", "revenue"], best);
+    expect(spec?.type).toBe("bar");
+    expect(chartChoices(spec, true)).toEqual(["bar"]);
+  });
+  it("labels months without a day-like year and marks money columns", () => {
+    expect(axisLabel("2025-01")).toBe("Jan");
+    expect(axisLabel("2025-01-06")).toBe("Jan 6");
+    expect(isMoney("revenue")).toBe(true);
+    expect(isMoney("units_sold")).toBe(false);
+    expect(isMoney("churn_pct")).toBe(false);
   });
 });

@@ -40,7 +40,7 @@ export function describeChange(m: Measure, curM: string, prevM: string, cur: num
     measure: m.label, direction, current: fmtNum(cur, m.fmt), previous: fmtNum(prev, m.fmt), driver,
     headline: `${cap(m.label)} ${verb}${size} in ${monthName(curM)} vs ${monthName(prevM)}`,
     detail: driver
-      ? `Biggest contributor: ${driver.dimension.replace(/_/g, " ")} = ${driver.value}, about ${Math.min(999, Math.round(driver.share * 100))}% of the change.`
+      ? `Biggest contributor: the ${driver.value} ${driver.dimension.replace(/_/g, " ")}, about ${Math.min(999, Math.round(driver.share * 100))}% of the change.`
       : delta === 0 ? "No change between the two months." : "No single segment stands out.",
   };
 }

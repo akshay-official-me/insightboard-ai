@@ -41,7 +41,7 @@ flowchart LR
 ## Product upgrade (wave 1, 1 Dec 2026)
 Now a multi-page workspace, not one page. Competitor research: `research/COMPETITORS.md`.
 - **Landing, one-click demo sign-in and /signin/** (mock session in localStorage; no real accounts).
-- **Workspace shell:** notebook contents sidebar with recent questions, breadcrumbs, mobile drawer, notifications bell, ⌘K palette, toasts.
+- **Workspace shell:** a contents page with one numbered question index, divider tabs for the sections, mobile drawer, notifications, ⌘K palette, toasts.
 - **Pages:** Today, Ask (answer sentence first, then chart, numbers and SQL; earlier answers stay as notebook cells), Library (search, filter, sort, bulk actions), Dashboards, Watchlist (metric alerts), Datasets, Analytics (charts from the app's own activity), Activity (audit log, CSV export), Team (mock roles), Integrations (API keys, connector previews), Usage & billing (plans shown, no payments), Settings.
 - **Answer trust:** every AI answer shows the tables and columns it read, a rule-based confidence label with reasons, retry, and edit-SQL-and-rerun. Streaming is a typing reveal of the answer text.
 - **Seeded persistent data** (localStorage). Team members, activity, invoices and connectors are **sample data**; email/Slack delivery and connectors are previews and send nothing.

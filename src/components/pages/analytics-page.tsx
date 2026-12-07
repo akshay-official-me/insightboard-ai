@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/purity -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
 import { useMemo, useState } from "react";
 import { Card } from "@/components/kit/ui";
-import { PageHeader, Stat, inputCls } from "@/components/kit/primitives";
+import { PageHeader, inputCls } from "@/components/kit/primitives";
 import { ResultChart } from "@/components/result-chart";
 import { shortDay } from "@/lib/chart";
 import { useWorkspace } from "@/lib/workspace";
@@ -42,12 +42,7 @@ export function AnalyticsPage() {
       <PageHeader title="Analytics" lede="How your team uses data, computed from this workspace's own activity log (sample history plus whatever you do here)." actions={
         <div><label htmlFor="rg" className="kicker mr-2">Range</label><select id="rg" value={range} onChange={(e) => setRange(Number(e.target.value))} className={inputCls}><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option></select></div>} />
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Queries" value={list.length.toLocaleString("en")} note={`last ${range} days`} />
-          <Stat label="Average speed" value={`${avg} ms`} note="average run time" />
-          <Stat label="AI-written share" value={`${aiShare}%`} note="rest are recorded or SQL" />
-          <Stat label="Busiest day" value={peak ? shortDay(String(peak[0])) : "n/a"} note={peak ? `${peak[1]} queries` : ""} />
-        </div>
+        <p className="max-w-3xl text-xl leading-relaxed">In the last {range} days the team ran <strong className="tabular-nums">{list.length.toLocaleString("en")} queries</strong>, averaging <strong className="tabular-nums">{avg} ms</strong>. <strong className="tabular-nums">{aiShare}%</strong> were AI-written.{peak ? <> The busiest day was <strong>{shortDay(String(peak[0]))}</strong>, with {String(peak[1])}.</> : null}</p>
         <Fig title="Are people using it more?" takeaway={`${list.length} queries over ${range} days; weekends are quiet.`} rows={days} type="area" x="day" y="queries" />
         <div className="grid gap-4 md:grid-cols-2">
           <Fig title="How are answers produced?" takeaway="Share of queries by how the SQL was made." rows={bySource} type="bar" x="source" y="queries" />

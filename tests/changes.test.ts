@@ -14,7 +14,7 @@ describe("what changed", () => {
   it("describes a rise with percent, amount and driver, in plain templates", () => {
     const c = describeChange({ label: "revenue", expr: "x", fmt: "money" }, "2025-12-01", "2025-11-01", 1200, 1000, { dimension: "region", value: "West", share: 0.75 });
     expect(c.headline).toBe("Revenue rose 20% (+$200) in Dec 2025 vs Nov 2025");
-    expect(c.detail).toBe("Biggest contributor: region = West, about 75% of the change.");
+    expect(c.detail).toBe("Biggest contributor: the West region, about 75% of the change.");
     expect(c.direction).toBe("up");
   });
   it("describes falls and flat months, and never divides by zero", () => {

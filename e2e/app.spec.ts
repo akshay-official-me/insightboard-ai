@@ -43,7 +43,7 @@ test("every workspace page renders a heading with no console errors", async ({ p
 test("ask: recorded question gives chart, SQL, sources, confidence; can save and pin", async ({ page }) => {
   await signIn(page);
   await page.goto("/app/ask/");
-  await page.getByRole("button", { name: "Which region earns the most revenue?" }).click();
+  await page.getByRole("link", { name: /Which region earns the most revenue/ }).click();
   const res = page.getByTestId("result");
   await expect(res.getByRole("img", { name: /chart/i })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId("answer")).toContainText("has the highest revenue");
@@ -75,4 +75,21 @@ test("team: roles, audit log and API keys render seeded data", async ({ page }) 
 test("old #b= share links on the home page forward to /share/", async ({ page }) => {
   await page.goto("/#b=abc");
   await expect(page).toHaveURL(/\/share\/#b=abc$/);
+});
+
+test("one question list with stable numbers, one ask line, and best months drawn as bars", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page);
+  await expect(page.getByRole("link", { name: /Which region earns the most revenue/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Ask", exact: true })).toHaveCount(1);
+  const index = page.getByRole("navigation", { name: "Question contents" });
+  const before = await index.getByRole("listitem").allInnerTexts();
+  expect(await index.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
+  await page.goto("/app/ask/");
+  await index.getByRole("link", { name: /monthly revenue change/ }).click();
+  await expect(page.getByTestId("result")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("button", { name: /Which 3 months were the best/ }).click();
+  await expect(page.getByTestId("result").getByRole("img", { name: /^Bar chart/ })).toBeVisible({ timeout: 30_000 });
+  const after = await index.getByRole("listitem").allInnerTexts();
+  expect(after.map((t) => t.replace(/\s*✓.*$/s, ""))).toEqual(before.map((t) => t.replace(/\s*✓.*$/s, "")));
 });

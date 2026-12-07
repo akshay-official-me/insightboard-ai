@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/kit/ui";
 import { ResultChart } from "@/components/result-chart";
 import { runSQL, type QueryResult } from "@/lib/duck";
-import type { ChartSpec } from "@/lib/chart";
+import { isMoney, type ChartSpec } from "@/lib/chart";
 import type { DashChart, Kpi } from "@/lib/datasets";
 
 const fmtN = (v: unknown, f?: Kpi["fmt"]) => {
@@ -36,7 +36,7 @@ export function MiniChart({ title, res, type, onRemove, wide }: { title: string;
           <details className="mt-1 print:hidden"><summary className="min-h-11 cursor-pointer py-2.5 text-xs text-muted-foreground">Show the numbers</summary>
             <div tabIndex={0} role="region" aria-label={`${title} data`} className="max-h-48 overflow-auto"><table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption>
               <thead><tr>{res.columns.map((c) => <th key={c} scope="col" className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
-              <tbody>{res.rows.slice(0, 50).map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-2 py-1 tabular-nums">{typeof v === "number" ? fmtN(v) : String(v ?? "")}</td>)}</tr>)}</tbody></table></div>
+              <tbody>{res.rows.slice(0, 50).map((r, i) => <tr key={i} className="border-t border-border">{r.map((v, j) => <td key={j} className="px-2 py-1 tabular-nums">{typeof v === "number" ? fmtN(v, isMoney(res.columns[j]) ? "money" : undefined) : String(v ?? "")}</td>)}</tr>)}</tbody></table></div>
           </details>
         </>
       )}
@@ -44,7 +44,7 @@ export function MiniChart({ title, res, type, onRemove, wide }: { title: string;
   );
 }
 
-/** KPI tiles + charts computed by running each query (through the SQL guard) against the loaded tables. */
+/** A summary sentence + charts computed by running each query (through the SQL guard) against the loaded tables. */
 export function Dashboard({ title, kpis, charts, version }: { title: string; kpis: Kpi[]; charts: DashChart[]; version: string }) {
   const [state, setState] = useState<{ k: Loaded<Kpi>[]; c: Loaded<DashChart>[] } | null>(null);
   useEffect(() => {
@@ -58,14 +58,8 @@ export function Dashboard({ title, kpis, charts, version }: { title: string; kpi
       <h2 className="text-2xl [overflow-wrap:anywhere]">{title}</h2>
       {!state ? <p className="mt-2 text-sm text-muted-foreground" role="status">Building dashboard…</p> : (
         <>
-          <dl className={`mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 ${state.k.length > 4 ? "lg:grid-cols-5" : state.k.length === 4 ? "lg:grid-cols-4" : ""}`}>
-            {state.k.map(({ item, res, err }) => (
-              <div key={item.label} className="min-w-0 border-t-2 border-foreground pt-2">
-                <dt className="kicker [overflow-wrap:anywhere]">{item.label}</dt>
-                <dd className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</dd>
-              </div>
-            ))}
-          </dl>
+          <p className="mt-3 text-lg leading-relaxed" data-testid="in-short">{state.k.map(({ item, res, err }, i) => (
+            <span key={item.label}>{i === 0 ? "" : ", "}{i === 0 ? item.label : item.label.replace(/^Avg\b/, "average").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}{" "}<strong className="whitespace-nowrap font-bold tabular-nums">{err ? "n/a" : fmtN(res?.rows[0]?.[0], item.fmt)}</strong></span>))}.</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {state.c.map(({ item, res, err }, i) => err || !res ? <p key={item.title} className="text-sm text-muted-foreground">{item.title}: could not be built ({err}).</p> : <MiniChart key={item.title} title={item.title} res={res} type={item.type} wide={i === 0 && state.c.length % 2 === 1} />)}
           </div>

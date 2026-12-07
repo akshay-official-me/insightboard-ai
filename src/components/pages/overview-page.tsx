@@ -3,13 +3,11 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/kit/ui";
-import { Glyph } from "@/components/kit/glyph";
-import { PageHeader, Skeleton, ago } from "@/components/kit/primitives";
+import { Skeleton, ago } from "@/components/kit/primitives";
 import { ChangeCards } from "@/components/change-cards";
 import { Dashboard } from "@/components/mini-dashboard";
 import { buildAutoDashboard } from "@/lib/autodash";
 import { useWorkspace } from "@/lib/workspace";
-import { DATASETS } from "@/lib/datasets";
 import { useState } from "react";
 
 export function OverviewPage() {
@@ -22,18 +20,16 @@ export function OverviewPage() {
   const dash = dataset ? { kpis: dataset.kpis, charts: dataset.charts, title: `${dataset.label} at a glance` } : schema ? { ...buildAutoDashboard(schema), title: `Auto dashboard: ${schema.table}` } : null;
   return (
     <>
-      <PageHeader title="Today’s page" lede={`${w.prefs.workspace} · sample workspace. Ask a question, or read what moved since last month.`}
-        actions={<Link href="/app/ask/" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85"><Glyph name="plus" size={16} />New question</Link>} />
-      <div className="space-y-5">
-        <Card className="ruled !pl-14 sm:!pl-16">
-          <h2 className="text-2xl">What do you want to know?</h2>
-          <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (q.trim()) r.push(`/app/ask/?q=${encodeURIComponent(q.trim())}`); }}>
+      <div className="space-y-6">
+        <section aria-labelledby="today-h">
+          <h1 id="today-h" className="font-display text-4xl leading-[1.05] sm:text-5xl">Today’s page</h1>
+          <form className="mt-5 flex items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (q.trim()) r.push(`/app/ask/?q=${encodeURIComponent(q.trim())}`); }}>
+            <span aria-hidden="true" className="hidden pb-3 font-mono text-sm text-signal sm:block">[ ]</span>
             <label htmlFor="quick" className="sr-only">Ask a question</label>
-            <input id="quick" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Which region earns the most revenue?" className="min-h-12 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-base" />
+            <input id="quick" value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you want to know?" className="writeline min-h-14 min-w-0 flex-1 text-xl sm:text-2xl" />
             <Button type="submit" disabled={!q.trim()}>Ask</Button>
           </form>
-          <ol className="mt-4 divide-y divide-border border-t border-border">{DATASETS[0].recorded.slice(0, 3).map((x, n) => <li key={x.id}><Link className="group flex min-h-11 items-center gap-3 py-2 text-sm font-medium hover:text-signal" href={`/app/ask/?q=${encodeURIComponent(x.question)}`}><span aria-hidden="true" className="kicker w-5">0{n + 1}</span><span className="min-w-0 flex-1">{x.question}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></Link></li>)}</ol>
-        </Card>
+        </section>
         {schema ? <ChangeCards key={`cc:${w.version}`} schema={schema} measures={dataset?.measures} version={w.version} /> : <Skeleton className="h-28 w-full" />}
         {dash && schema ? <Dashboard key={`${schema.table}:${dataset?.id ?? "up"}`} title={dash.title} kpis={dash.kpis} charts={dash.charts} version={w.version} /> : <><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></>}
         <Card>

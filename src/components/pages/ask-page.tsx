@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { QuestionIndex } from "@/components/app/question-index";
 import { Button, Card } from "@/components/kit/ui";
 import { Glyph } from "@/components/kit/glyph";
 import { ErrorBox, PageHeader, Skeleton, inputCls } from "@/components/kit/primitives";
@@ -9,8 +10,8 @@ import { ResultChart, downloadChartPNG } from "@/components/result-chart";
 import { Streamed } from "@/components/app/stream";
 import { useAISettings } from "@/lib/ai-settings";
 import { toCSV } from "@/lib/csv";
-import { chartChoices, suggestChart, type ChartSpec } from "@/lib/chart";
-import { DATASETS, datasetByTable, findRecordedIn } from "@/lib/datasets";
+import { chartChoices, isRankedDates, suggestChart, type ChartSpec } from "@/lib/chart";
+import { datasetByTable, findRecordedIn } from "@/lib/datasets";
 import { cancelQuery, runSQL, type QueryResult } from "@/lib/duck";
 import { explainResult, headline } from "@/lib/insights";
 import { explainWithAI, generateSQL } from "@/lib/nlsql";
@@ -110,7 +111,7 @@ export function AskPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w.ready]);
 
-  // The sidebar's question index asks here without reloading the page.
+  // The contents column's question index asks here without reloading the page.
   useEffect(() => {
     const on = (e: Event) => { setMode("ask"); void ask((e as CustomEvent<string>).detail); };
     window.addEventListener("ib:ask", on); return () => window.removeEventListener("ib:ask", on);
@@ -121,7 +122,6 @@ export function AskPage() {
   const conf = useMemo(() => (run ? (() => { const src = extractSources(run.sql, schemas); return { src, c: scoreConfidence({ source: run.source, rowCount: run.result.rows.length, sql: run.sql, unknownIdentifiers: src.unknown, hasExplanation: !!run.explanation.trim() }) }; })() : null), [run, schemas]);
   const followUps = dataset && run?.recordedId ? dataset.followUps.filter((f) => f.after === run.recordedId) : [];
   const fmt = (v: unknown) => (typeof v === "number" ? new Intl.NumberFormat("en").format(v) : v === null ? "" : String(v));
-  const recorded = (dataset ?? DATASETS[0]).recorded;
   const showRecorded = mode === "ask" && (dataset || !schemas.length) && !ai.config;
 
   const download = () => {
@@ -138,9 +138,6 @@ export function AskPage() {
   const pin = () => { if (!run || !shownSpec) return; w.pin(dataset?.id ?? `custom:${schema?.table}`, { title: run.question === "SQL editor query" ? `SQL: ${run.sql.slice(0, 60)}` : run.question, sql: run.sql, type: shownSpec.type }); w.toast("Pinned to Dashboards."); setNote("Pinned to Dashboards."); };
 
   const head = run ? headline(run.result.columns, run.result.rows, !!dataset) : null;
-  const questionList = (
-    <ol className="mt-1 divide-y divide-border border-y border-border">{recorded.map((r, i) => <li key={r.id}><button disabled={busy} onClick={() => void ask(r.question)} className="group flex min-h-11 w-full items-center gap-3 py-2 text-left text-[15px] font-medium hover:text-signal disabled:opacity-50"><span aria-hidden="true" className="kicker w-5">{String(i + 1).padStart(2, "0")}</span><span className="min-w-0 flex-1">{r.question}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></button></li>)}</ol>
-  );
   const composer = (
     <Card className="ruled !pl-14 sm:!pl-16">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -165,11 +162,10 @@ export function AskPage() {
                 {schema && <Button type="button" variant="outline" onClick={() => setSqlText(`SELECT * FROM "${schema.table}" LIMIT 20`)}>Preview {schema.table}</Button>}</div>
             </form>
           )}
-          {showRecorded && (run ? (
-            <details className="mt-2"><summary className="min-h-11 cursor-pointer py-3 text-sm text-muted-foreground">Other recorded questions</summary>{questionList}</details>
-          ) : (
-            <div className="mt-5"><p className="kicker">Demo mode: recorded questions on the {(dataset ?? DATASETS[0]).label.toLowerCase()} sample (no key needed)</p>{questionList}</div>
-          ))}
+          {showRecorded && !run && <>
+            <p className="mt-3 hidden text-sm text-muted-foreground lg:block">Demo mode answers the numbered questions in the contents on the left. No key needed.</p>
+            <div className="mt-4 lg:hidden"><p className="kicker">Demo mode answers these (no key needed)</p><QuestionIndex /></div>
+          </>}
           {err && <div className="mt-3" data-testid="error"><ErrorBox onRetry={mode === "ask" && question ? () => void ask(question) : undefined}>{err}</ErrorBox></div>}
           {w.error && !err && <div className="mt-3"><ErrorBox>{w.error}</ErrorBox></div>}
         </Card>
@@ -205,7 +201,7 @@ export function AskPage() {
                   <div>
                     <div ref={chartBox}><ResultChart spec={shownSpec} rows={run.result.rows} xLabel={run.result.columns[shownSpec.x]} yLabel={run.result.columns[shownSpec.y]} /></div>
                     <div role="group" aria-label="Chart type" className="mt-2 flex flex-wrap items-center gap-1">
-                      {chartChoices(spec).map((t) => <button key={t} className={`min-h-11 min-w-14 rounded-full px-3 text-xs font-medium ${shownSpec.type === t ? "bg-foreground text-background" : "hover:bg-muted"}`} aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</button>)}
+                      {chartChoices(spec, isRankedDates(run.result.rows.map((r) => String(r[spec!.x])))).map((t) => <button key={t} className={`min-h-11 min-w-14 rounded-full px-3 text-xs font-medium ${shownSpec.type === t ? "bg-foreground text-background" : "hover:bg-muted"}`} aria-pressed={shownSpec.type === t} onClick={() => setChartType(t)}>{TYPE_LABEL[t]}</button>)}
                       <button className="ml-auto inline-flex min-h-11 items-center gap-1.5 px-2 text-xs underline-offset-2 hover:underline" onClick={() => void downloadChartPNG(chartBox.current, "insightboard-chart.png").then(() => w.toast("Chart PNG downloaded.")).catch((e) => w.toast((e as Error).message, "error"))}><Glyph name="download" size={14} />Download PNG</button>
                     </div>
                   </div>

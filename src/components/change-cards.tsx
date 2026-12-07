@@ -30,13 +30,14 @@ export function ChangeCards({ schema, measures, version }: { schema: Schema; mea
         : state.cards.length === 0 ? <p className="mt-2 text-sm text-muted-foreground" data-testid="change-empty">{hasTime ? "Not enough history: this needs at least two months of dates and a numeric column to compare." : "No date column found, so there is nothing to compare over time."}</p>
         : (
           <>
-            <ul className={`mt-4 grid gap-5 ${state.cards.length === 1 ? "" : state.cards.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+            <ul className="mt-3 divide-y divide-border border-y border-border">
               {state.cards.map((c) => (
-                <li key={c.measure} className="lift min-w-0 border-t-2 border-foreground pt-3 text-sm">
-                  <p aria-hidden className={`mb-1 font-mono text-2xl leading-none ${c.direction === "down" ? "text-signal" : "text-accent"}`}>{ARROW[c.direction]}</p>
-                  <p className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{c.headline}</p>
-                  <p className="mt-1 text-muted-foreground [overflow-wrap:anywhere]">{c.detail}</p>
-                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">{c.previous} → {c.current}</p>
+                <li key={c.measure} className="lift grid min-w-0 grid-cols-[2rem_1fr] gap-x-2 py-3 text-sm">
+                  <span aria-hidden className={`font-mono text-lg leading-snug ${c.direction === "down" ? "text-signal" : "text-accent"}`}>{ARROW[c.direction]}</span>
+                  <div className="min-w-0">
+                    <p className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{c.headline}</p>
+                    <p className="mt-0.5 text-muted-foreground [overflow-wrap:anywhere]">{c.detail} <span className="whitespace-nowrap font-mono text-xs">{c.previous} → {c.current}</span></p>
+                  </div>
                 </li>
               ))}
             </ul>
